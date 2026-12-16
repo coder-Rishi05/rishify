@@ -1,0 +1,67 @@
+const PASSPHRASE_KEY = 'rishify_passphrase';
+
+export interface HealthResponse {
+  ok: boolean;
+  canaryAge: number | null;
+  clients: Record<string, unknown>;
+  oauthEnabled: boolean;
+}
+
+export interface AuthVerifyResponse {
+  ok: boolean;
+  oauthEnabled: boolean;
+}
+
+export class ApiError extends Error {
+  public readonly status: number;
+  public readonly code?: string;
+
+  constructor(status: number, message: string, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export function getStoredPassphrase(): string | null {
+  return localStorage.getItem(PASSPHRASE_KEY);
+}
+
+export function setStoredPassphrase(passphrase: string): void {
+  localStorage.setItem(PASSPHRASE_KEY, passphrase.trim());
+}
+
+export function clearStoredPassphrase(): void {
+  localStorage.removeItem(PASSPHRASE_KEY);
+}
+
+async function request<T>(path: string, init: RequestInit = {}, includeAuth = true): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (includeAuth) {
+    const token = getStoredPassphrase();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+  }
+
+  const res = await fetch(path, { ...init, headers });
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    let code: string | undefined;
+    try {
+      const data = (await res.json()) as { error?: string; code?: string };
+      if (data.error) message = data.error;
+      code = data.code;
+    } catch {
+      // ignore non-JSON error bodies
+    }
+    throw new ApiError(res.status, message, code);
+  }
+  return (await res.json()) as T;
+}
+
+export const api = {
+  checkHealth: () => request<HealthResponse>('/api/health', {}, false),
+  verifyAuth: () => request<AuthVerifyResponse>('/api/auth/verify', {}, true),
+};

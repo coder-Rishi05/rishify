@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local `wrangler dev` (never commit .dev.vars)
+APP_PASSPHRASE=change-me-local-dev-passphrase
+SIGNING_KEY=change-me-local-hmac-signing-key-32-chars-min
+# PO_TOKEN=
+# YT_OAUTH=

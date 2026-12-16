@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 210" width="960" height="210" role="img" aria-label="Rishify Signal Pipeline Architecture">
+  <defs>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#161817"/>
+      <stop offset="100%" stop-color="#0e0f0e"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="2" y="2" width="956" height="206" rx="18" fill="#0a0a0a" stroke="#ffffff" stroke-opacity="0.1"/>
+
+  <!-- Header -->
+  <text x="26" y="32" fill="#1ed760" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="1.4">SIGNAL CHAIN // SAME-ORIGIN EDGE PIPELINE</text>
+
+  <!-- Connecting Signal Rails -->
+  <line x1="286" y1="115" x2="352" y2="115" stroke="#1ed760" stroke-opacity="0.4" stroke-width="2" stroke-dasharray="6 5">
+    <animate attributeName="stroke-dashoffset" values="22;0" dur="1.1s" repeatCount="indefinite"/>
+  </line>
+  <line x1="612" y1="115" x2="678" y2="115" stroke="#1ed760" stroke-opacity="0.4" stroke-width="2" stroke-dasharray="6 5">
+    <animate attributeName="stroke-dashoffset" values="22;0" dur="1.1s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Animated Audio Packets -->
+  <circle cx="290" cy="115" r="4.5" fill="#1ed760" filter="url(#softGlow)">
+    <animate attributeName="cx" values="350;288" dur="1.4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;1;0" dur="1.4s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="620" cy="115" r="4.5" fill="#34d399" filter="url(#softGlow)">
+    <animate attributeName="cx" values="676;614" dur="1.4s" begin="0.4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;1;0" dur="1.4s" begin="0.4s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Node 1: PWA Client -->
+  <g transform="translate(26, 54)">
+    <rect width="260" height="126" rx="14" fill="url(#cardBg)" stroke="#1ed760" stroke-opacity="0.35"/>
+    <circle cx="20" cy="22" r="4" fill="#1ed760">
+      <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/>
+    </circle>
+    <text x="32" y="26" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">PWA Client (Web Audio)</text>
+    <text x="16" y="52" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10.5">• Dual &lt;audio&gt; A/B Crossfade</text>
+    <text x="16" y="72" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10.5">• 10-Band EQ + Compressor</text>
+    <text x="16" y="92" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10.5">• Dexie IndexedDB (8GB Cap)</text>
+    <text x="16" y="112" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="10">Bearer Passphrase + MediaSession</text>
+  </g>
+
+  <!-- Node 2: Cloudflare Worker -->
+  <g transform="translate(352, 54)">
+    <rect width="260" height="126" rx="14" fill="url(#cardBg)" stroke="#1ed760" stroke-opacity="0.55"/>
+    <circle cx="20" cy="22" r="4" fill="#1ed760">
+      <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" begin="0.3s" repeatCount="indefinite"/>
+    </circle>
+    <text x="32" y="26" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">Cloudflare Worker (Hono)</text>
+    <text x="16" y="52" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10.5">• /api/resolve (Format Chain)</text>
+    <text x="16" y="72" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10.5">• /api/stream (206 Range Proxy)</text>
+    <text x="16" y="92" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10.5">• HMAC-SHA256 Signed Tokens</text>
+    <text x="16" y="112" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="10">Secrets Locked in Edge Env</text>
+  </g>
+
+  <!-- Node 3: Innertube Sources -->
+  <g transform="translate(678, 54)">
+    <rect width="256" height="126" rx="14" fill="url(#cardBg)" stroke="#ffffff" stroke-opacity="0.16"/>
+    <circle cx="20" cy="22" r="4" fill="#34d399">
+      <animate attributeName="opacity" values="1;0.3;1" dur="1.7s" begin="0.6s" repeatCount="indefinite"/>
+    </circle>
+    <text x="32" y="26" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">Innertube Client Rotation</text>
+    <text x="16" y="52" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10.5">1. tv → android_vr</text>
+    <text x="16" y="72" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10.5">2. web_music → web_safari</text>
+    <text x="16" y="92" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10.5">3. 251 → 140 → 250 → 139</text>
+    <text x="16" y="112" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="10">Zero Direct Client Calls</text>
+  </g>
+</svg>

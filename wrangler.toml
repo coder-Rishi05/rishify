@@ -1,0 +1,20 @@
+name = "rishify"
+main = "worker/src/index.ts"
+compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# KV namespace for Phase 10 client health & canary telemetry
+# Create with: npx wrangler kv namespace create CLIENT_HEALTH
+# [[kv_namespaces]]
+# binding = "CLIENT_HEALTH"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+# Phase 10 scheduled canary (every 15 minutes)
+# [triggers]
+# crons = ["*/15 * * * *"]

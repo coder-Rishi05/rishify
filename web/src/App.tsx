@@ -1,0 +1,57 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Disc3 } from 'lucide-react';
+import { PassphraseGate } from './components/auth/PassphraseGate';
+import { MobileNav } from './components/layout/MobileNav';
+import { Sidebar } from './components/layout/Sidebar';
+import { TopBar } from './components/layout/TopBar';
+import { Home } from './routes/Home';
+import { Library } from './routes/Library';
+import { Search } from './routes/Search';
+import { useUiStore } from './store/ui';
+
+export function App() {
+  const { authStatus, initAuth, refreshHealth } = useUiStore();
+
+  useEffect(() => {
+    void refreshHealth();
+    void initAuth();
+  }, [initAuth, refreshHealth]);
+
+  if (authStatus === 'checking') {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-400">
+        <div className="flex items-center gap-3 text-sm">
+          <Disc3 className="h-5 w-5 text-[#1ed760] animate-spin" />
+          <span>Connecting to deck...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (authStatus === 'locked') {
+    return <PassphraseGate />;
+  }
+
+  return (
+    <BrowserRouter>
+      <div className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex">
+        <Sidebar />
+        <div className="flex-1 flex flex-col min-w-0">
+          <TopBar />
+          <main className="flex-1 overflow-y-auto p-4 lg:p-8 pb-24 lg:pb-8">
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/search" element={<Search />} />
+              <Route path="/library" element={<Library />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
+        </div>
+        <MobileNav />
+      </div>
+    </BrowserRouter>
+  );
+}
+
+export default App;

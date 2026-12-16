@@ -1,0 +1,23 @@
+{
+  "name": "rishify",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "worker",
+    "web"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=web run dev",
+    "dev:worker": "npm run build:web && wrangler dev",
+    "dev": "wrangler dev",
+    "build:web": "npm --workspace=web run build",
+    "build": "npm run build:web",
+    "typecheck": "npm --workspace=worker run typecheck && npm --workspace=web run typecheck",
+    "deploy": "npm run build:web && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250317.0",
+    "typescript": "^5.8.2",
+    "wrangler": "^4.14.0"
+  }
+}
