@@ -12,6 +12,16 @@ export interface AuthVerifyResponse {
   oauthEnabled: boolean;
 }
 
+export interface ResolveResponse {
+  streamUrl: string;
+  mime: string;
+  bitrate: number;
+  expiresAt: number;
+  itag: number;
+  duration?: number;
+  client?: string;
+}
+
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code?: string;
@@ -64,4 +74,23 @@ async function request<T>(path: string, init: RequestInit = {}, includeAuth = tr
 export const api = {
   checkHealth: () => request<HealthResponse>('/api/health', {}, false),
   verifyAuth: () => request<AuthVerifyResponse>('/api/auth/verify', {}, true),
+  resolveStream: (
+    videoId: string,
+    mode: 'audio' | 'video' = 'audio',
+    options?: { fresh?: boolean; excludeClients?: string[] },
+  ) =>
+    request<ResolveResponse>(
+      '/api/resolve',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videoId,
+          mode,
+          fresh: options?.fresh,
+          excludeClients: options?.excludeClients,
+        }),
+      },
+      true,
+    ),
 };

@@ -4,8 +4,8 @@ import { AppError } from '../lib/errors';
 import { signStreamToken } from '../lib/sign';
 import type { AppBindings } from '../types';
 import {
-  CLIENT_ROTATION,
   createInnertubeClient,
+  getClientRotation,
   recordClientAttempt,
   type ClientKey,
 } from '../yt/clients';
@@ -15,6 +15,8 @@ import { cleanMimeType, selectFormat, type MinimalFormat, type ResolveMode } fro
 interface ResolveBody {
   videoId?: unknown;
   mode?: unknown;
+  fresh?: unknown;
+  excludeClients?: unknown;
 }
 
 interface CachedResolvedStream {
@@ -85,9 +87,15 @@ resolveRoute.post('/', async (c) => {
     throw new AppError('BAD_REQUEST', 'mode must be "audio" or "video"');
   }
   const mode: ResolveMode = modeRaw;
+  const fresh = body.fresh === true;
+  const excludeClients = Array.isArray(body.excludeClients)
+    ? body.excludeClients.filter((v): v is string => typeof v === 'string')
+    : [];
 
-  const cacheKey = `resolve:v1:${videoId}:${mode}`;
-  let resolved = await getCachedJson<CachedResolvedStream>(cacheKey);
+  const cacheKey = `resolve:v2:${videoId}:${mode}`;
+  let resolved = fresh || excludeClients.length > 0
+    ? null
+    : await getCachedJson<CachedResolvedStream>(cacheKey);
 
   if (resolved && Date.now() >= resolved.upstreamExpiresAt - 120_000) {
     resolved = null;
@@ -95,8 +103,12 @@ resolveRoute.post('/', async (c) => {
 
   if (!resolved) {
     let lastError = 'No playable format found';
+    const rotation = getClientRotation({
+      hasPoToken: Boolean(c.env.PO_TOKEN),
+      excludeClients,
+    });
 
-    for (const spec of CLIENT_ROTATION) {
+    for (const spec of rotation) {
       try {
         const yt = await createInnertubeClient({
           spec,
@@ -155,7 +167,7 @@ resolveRoute.post('/', async (c) => {
         recordClientAttempt(spec.key, true);
 
         const remainingSec = Math.floor((upstreamExpiresAt - Date.now()) / 1000) - 120;
-        const ttl = Math.min(1800, Math.max(0, remainingSec));
+        const ttl = Math.min(120, Math.max(0, remainingSec));
         if (ttl > 0) {
           await putCachedJson(cacheKey, resolved, ttl, c.executionCtx);
         }

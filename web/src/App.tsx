@@ -5,10 +5,45 @@ import { PassphraseGate } from './components/auth/PassphraseGate';
 import { MobileNav } from './components/layout/MobileNav';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
+import { PlayerBar } from './components/player/PlayerBar';
+import { useMediaSession } from './lib/hooks/useMediaSession';
+import { useShortcuts } from './lib/hooks/useShortcuts';
 import { Home } from './routes/Home';
 import { Library } from './routes/Library';
 import { Search } from './routes/Search';
+import { usePlayerStore } from './store/player';
 import { useUiStore } from './store/ui';
+
+function AuthenticatedDeck() {
+  useMediaSession();
+  useShortcuts();
+  const hasQueue = usePlayerStore((s) => s.queue.length > 0);
+
+  return (
+    <BrowserRouter>
+      <div className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex">
+        <Sidebar />
+        <div className="flex-1 flex flex-col min-w-0">
+          <TopBar />
+          <main
+            className={`flex-1 overflow-y-auto p-4 lg:p-8 ${
+              hasQueue ? 'pb-40 lg:pb-28' : 'pb-24 lg:pb-8'
+            }`}
+          >
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/search" element={<Search />} />
+              <Route path="/library" element={<Library />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
+        </div>
+        <PlayerBar />
+        <MobileNav />
+      </div>
+    </BrowserRouter>
+  );
+}
 
 export function App() {
   const { authStatus, initAuth, refreshHealth } = useUiStore();
@@ -33,25 +68,7 @@ export function App() {
     return <PassphraseGate />;
   }
 
-  return (
-    <BrowserRouter>
-      <div className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex">
-        <Sidebar />
-        <div className="flex-1 flex flex-col min-w-0">
-          <TopBar />
-          <main className="flex-1 overflow-y-auto p-4 lg:p-8 pb-24 lg:pb-8">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/search" element={<Search />} />
-              <Route path="/library" element={<Library />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </main>
-        </div>
-        <MobileNav />
-      </div>
-    </BrowserRouter>
-  );
+  return <AuthenticatedDeck />;
 }
 
 export default App;

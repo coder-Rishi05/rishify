@@ -56,6 +56,25 @@ export const CLIENT_ROTATION: readonly ClientSpec[] = [
   },
 ];
 
+export function getClientRotation(opts: {
+  hasPoToken: boolean;
+  excludeClients?: string[];
+}): ClientSpec[] {
+  const excluded = new Set(opts.excludeClients ?? []);
+  // Without PO_TOKEN, android_vr is cut off by googlevideo past ~768 KiB, so prefer ios
+  // (which streams full tracks cleanly) ahead of android_vr; with PO_TOKEN, keep default order.
+  const orderedKeys: ClientKey[] = opts.hasPoToken
+    ? ['tv', 'android_vr', 'web_music', 'web_safari', 'ios']
+    : ['tv', 'ios', 'android_vr', 'web_music', 'web_safari'];
+
+  const list = orderedKeys
+    .map((key) => CLIENT_ROTATION.find((c) => c.key === key)!)
+    .filter((c) => !excluded.has(c.key));
+
+  // If all clients were excluded, fall back to full list
+  return list.length > 0 ? list : [...CLIENT_ROTATION];
+}
+
 export interface ClientHealthStats {
   attempts: number;
   successes: number;
