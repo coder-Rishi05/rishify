@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { AppError, errorResponse } from './lib/errors';
 import { healthRoute } from './routes/health';
+import { resolveRoute } from './routes/resolve';
+import { streamRoute } from './routes/stream';
 import type { AppBindings } from './types';
 
 const app = new Hono<AppBindings>();
@@ -54,6 +56,8 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.route('/api/health', healthRoute);
+app.route('/api/resolve', resolveRoute);
+app.route('/api/stream', streamRoute);
 
 app.get('/api/auth/verify', (c) => {
   return c.json({
