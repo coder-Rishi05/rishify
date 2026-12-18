@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  ArrowDownToLine,
   ArrowLeft,
   Check,
   Edit3,
@@ -22,6 +23,7 @@ import {
 } from '../lib/db/queries';
 import { db } from '../lib/db/schema';
 import { formatDuration } from '../lib/format';
+import { useOfflineStore } from '../store/offline';
 import { usePlayerStore } from '../store/player';
 
 export function Playlist() {
@@ -44,6 +46,7 @@ export function Playlist() {
     enqueue,
     toggleShuffle,
   } = usePlayerStore();
+  const { startDownload } = useOfflineStore();
 
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
@@ -217,6 +220,22 @@ export function Playlist() {
             >
               <ListPlus className="h-3.5 w-3.5" />
               <span>Queue All</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={playlist.tracks.length === 0}
+              onClick={() => {
+                for (const t of playlist.tracks) {
+                  if (!t.unavailable && !unavailableIds[t.id]) {
+                    void startDownload(t);
+                  }
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 disabled:opacity-40 text-xs text-zinc-200 px-4 py-2 cursor-pointer"
+            >
+              <ArrowDownToLine className="h-3.5 w-3.5 text-[#1ed760]" />
+              <span>Download All</span>
             </button>
 
             <button

@@ -27,11 +27,44 @@ export interface RecentRecord {
   playCount: number;
 }
 
+export type OfflineDownloadStatus = 'downloading' | 'partial' | 'complete' | 'error';
+
+export interface OfflineMetaRecord {
+  trackId: string;
+  track: TrackDTO;
+  mime: string;
+  totalBytes: number;
+  downloadedBytes: number;
+  status: OfflineDownloadStatus;
+  errorMessage?: string;
+  lastAccessedAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface OfflineChunkRecord {
+  id: string; // `${trackId}:${offset}`
+  trackId: string;
+  offset: number;
+  data: ArrayBuffer;
+}
+
+export interface OfflineBlobRecord {
+  trackId: string;
+  mime: string;
+  size: number;
+  blob: Blob;
+  createdAt: number;
+}
+
 export class RishifyDatabase extends Dexie {
   public tracks!: Table<StoredTrack, string>;
   public playlists!: Table<PlaylistRecord, number>;
   public favorites!: Table<FavoriteRecord, string>;
   public recents!: Table<RecentRecord, string>;
+  public offlineMeta!: Table<OfflineMetaRecord, string>;
+  public offlineChunks!: Table<OfflineChunkRecord, string>;
+  public offlineBlobs!: Table<OfflineBlobRecord, string>;
 
   constructor() {
     super('rishify-db');
@@ -40,6 +73,15 @@ export class RishifyDatabase extends Dexie {
       playlists: '++id, name, createdAt, updatedAt',
       favorites: '&trackId, addedAt',
       recents: '&trackId, playedAt',
+    });
+    this.version(2).stores({
+      tracks: '&id, title, artist, unavailable, updatedAt',
+      playlists: '++id, name, createdAt, updatedAt',
+      favorites: '&trackId, addedAt',
+      recents: '&trackId, playedAt',
+      offlineMeta: '&trackId, status, lastAccessedAt, updatedAt',
+      offlineChunks: '&id, trackId, offset',
+      offlineBlobs: '&trackId, size, createdAt',
     });
   }
 }

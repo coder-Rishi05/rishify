@@ -1,8 +1,21 @@
 import type { EngineStatus, RepeatMode, TrackDTO } from '../types/track';
 import { api, ApiError } from './api';
 import { AudioGraph, EQ_FREQUENCIES, type DeckId } from './audioGraph';
-import { getUnavailableMap, markTrackUnavailable, recordRecentPlay } from './db/queries';
+import {
+  getOfflineBlob,
+  getUnavailableMap,
+  markTrackUnavailable,
+  recordRecentPlay,
+  touchOfflineAccess,
+} from './db/queries';
 import { clamp } from './format';
+
+class OfflineNotCachedError extends Error {
+  constructor() {
+    super('Track not downloaded for offline playback');
+    this.name = 'OfflineNotCachedError';
+  }
+}
 
 const PREFS_KEY = 'rishify_player_prefs_v1';
 const MAX_RECOVERY_ATTEMPTS = 3;
@@ -131,6 +144,7 @@ class AudioEngine {
   private lastRecoveryAt = -1;
   private recovering = false;
   private failedChainCount = 0;
+  private deckObjectUrls: Partial<Record<DeckId, string>> = {};
 
   private preloadedNext: { index: number; trackId: string; streamUrl: string; client?: string; itag?: number; bitrate?: number; duration?: number } | null = null;
   private preloadingIndex: number | null = null;
@@ -489,14 +503,24 @@ class AudioEngine {
     this.emit();
   }
 
+  private revokeDeckObjectUrl(deck: DeckId): void {
+    const existing = this.deckObjectUrls[deck];
+    if (existing) {
+      URL.revokeObjectURL(existing);
+      delete this.deckObjectUrls[deck];
+    }
+  }
+
   public clearQueue(): void {
     this.loadGeneration += 1;
     this.clearStallTimer();
     this.stopRafLoop();
-    for (const deck of [this.decks.A, this.decks.B]) {
+    for (const deckId of ['A', 'B'] as const) {
+      const deck = this.decks[deckId];
       deck.pause();
       deck.removeAttribute('src');
       deck.load();
+      this.revokeDeckObjectUrl(deckId);
     }
     this.queue = [];
     this.currentIndex = -1;
@@ -717,6 +741,38 @@ class AudioEngine {
     await this.loadAndPlayIndex(nextIdx);
   }
 
+  private async resolvePlayableSource(
+    videoId: string,
+    options?: { fresh?: boolean; excludeClients?: string[] },
+  ): Promise<{
+    streamUrl: string;
+    mime: string;
+    bitrate: number;
+    itag: number;
+    duration?: number;
+    client?: string;
+    isObjectUrl?: boolean;
+  }> {
+    const offline = await getOfflineBlob(videoId);
+    if (offline) {
+      void touchOfflineAccess(videoId);
+      return {
+        streamUrl: URL.createObjectURL(offline.blob),
+        mime: offline.mime,
+        bitrate: 0,
+        itag: 0,
+        client: 'offline',
+        isObjectUrl: true,
+      };
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new OfflineNotCachedError();
+    }
+
+    return this.resolveWithBackoff(videoId, options);
+  }
+
   private async resolveWithBackoff(
     videoId: string,
     options?: { fresh?: boolean; excludeClients?: string[] },
@@ -745,11 +801,12 @@ class AudioEngine {
     this.clearStallTimer();
     this.stopRafLoop();
 
-    // Stop standby deck cleanly
+    // Stop active deck cleanly
     const outgoingEl = this.getActiveElement();
     outgoingEl.pause();
     outgoingEl.removeAttribute('src');
     outgoingEl.load();
+    this.revokeDeckObjectUrl(this.activeDeck);
 
     this.currentIndex = index;
     this.currentTime = seekToSeconds;
@@ -805,8 +862,11 @@ class AudioEngine {
     this.emit();
 
     try {
-      const resolved = await this.resolveWithBackoff(track.id);
-      if (gen !== this.loadGeneration) return;
+      const resolved = await this.resolvePlayableSource(track.id);
+      if (gen !== this.loadGeneration) {
+        if (resolved.isObjectUrl) URL.revokeObjectURL(resolved.streamUrl);
+        return;
+      }
 
       this.activeClient = resolved.client ?? null;
       this.activeItag = resolved.itag;
@@ -815,9 +875,26 @@ class AudioEngine {
         this.duration = resolved.duration;
       }
 
-      await this.playResolvedOnActiveDeck(resolved.streamUrl, seekToSeconds, gen);
+      await this.playResolvedOnActiveDeck(
+        resolved.streamUrl,
+        seekToSeconds,
+        gen,
+        resolved.isObjectUrl,
+      );
     } catch (err) {
       if (gen !== this.loadGeneration) return;
+
+      if (err instanceof OfflineNotCachedError) {
+        this.setToast(`Offline: "${track.title}" is not downloaded`);
+        const nextIdx = this.findNextOfflinePlayable(index);
+        if (nextIdx !== null) {
+          void this.loadAndPlayIndex(nextIdx);
+        } else {
+          this.status = 'errored';
+          this.emit();
+        }
+        return;
+      }
 
       if (err instanceof ApiError && err.status === 429) {
         this.setToast('YouTube rate limit hit (429). Retrying shortly.');
@@ -835,10 +912,19 @@ class AudioEngine {
     }
   }
 
+  private findNextOfflinePlayable(fromIndex: number): number | null {
+    // Only skip ahead if queue has other tracks that might be cached; caller checks offline blob
+    if (this.queue.length <= 1) return null;
+    const next = fromIndex + 1;
+    if (next < this.queue.length) return next;
+    return null;
+  }
+
   private async playResolvedOnActiveDeck(
     streamUrl: string,
     seekToSeconds: number,
     gen: number,
+    isObjectUrl = false,
   ): Promise<void> {
     const el = this.getActiveElement();
     this.graph.setDeckGain(this.activeDeck, 1, 0);
@@ -846,6 +932,11 @@ class AudioEngine {
 
     this.status = 'loading';
     this.emit();
+
+    this.revokeDeckObjectUrl(this.activeDeck);
+    if (isObjectUrl) {
+      this.deckObjectUrls[this.activeDeck] = streamUrl;
+    }
 
     el.src = streamUrl;
     el.playbackRate = this.prefs.playbackRate;
@@ -943,11 +1034,12 @@ class AudioEngine {
 
       const excludeClients =
         this.recoveryAttempts >= 2 && this.activeClient ? [this.activeClient] : undefined;
-      const resolved = await this.resolveWithBackoff(track.id, {
+      const resolved = await this.resolvePlayableSource(track.id, {
         fresh: true,
         excludeClients,
       });
       if (gen !== this.loadGeneration) {
+        if (resolved.isObjectUrl) URL.revokeObjectURL(resolved.streamUrl);
         this.recovering = false;
         return;
       }
@@ -956,7 +1048,12 @@ class AudioEngine {
       this.activeItag = resolved.itag;
       this.activeBitrate = resolved.bitrate;
       this.recovering = false;
-      await this.playResolvedOnActiveDeck(resolved.streamUrl, resumeAt, gen);
+      await this.playResolvedOnActiveDeck(
+        resolved.streamUrl,
+        resumeAt,
+        gen,
+        resolved.isObjectUrl,
+      );
     } catch (err) {
       this.recovering = false;
       if (gen !== this.loadGeneration) return;
@@ -1036,8 +1133,13 @@ class AudioEngine {
     if (!nextTrack) return;
     this.preloadingIndex = nextIdx;
     try {
-      const resolved = await api.resolveStream(nextTrack.id, 'audio');
-      const standby = this.getStandbyElement();
+      const resolved = await this.resolvePlayableSource(nextTrack.id);
+      const standbyId = this.getStandbyDeckId();
+      const standby = this.decks[standbyId];
+      this.revokeDeckObjectUrl(standbyId);
+      if (resolved.isObjectUrl) {
+        this.deckObjectUrls[standbyId] = resolved.streamUrl;
+      }
       standby.src = resolved.streamUrl;
       standby.playbackRate = this.prefs.playbackRate;
       standby.preservesPitch = true;
@@ -1094,6 +1196,7 @@ class AudioEngine {
           outgoingEl.pause();
           outgoingEl.removeAttribute('src');
           outgoingEl.load();
+          this.revokeDeckObjectUrl(outgoingId);
         }
       }, fadeSec * 1000 + 100);
       this.emit();

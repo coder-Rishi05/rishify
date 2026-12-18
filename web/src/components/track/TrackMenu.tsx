@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  ArrowDownToLine,
   Ban,
   Check,
   Heart,
@@ -8,6 +9,7 @@ import {
   ListPlus,
   ListStart,
   MoreHorizontal,
+  PauseCircle,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -17,6 +19,7 @@ import {
   toggleFavorite,
 } from '../../lib/db/queries';
 import { db } from '../../lib/db/schema';
+import { useOfflineStore } from '../../store/offline';
 import { usePlayerStore } from '../../store/player';
 import type { TrackDTO } from '../../types/track';
 
@@ -33,6 +36,7 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
 
   const { playNextInQueue, enqueue, unavailableIds, setTrackUnavailable } = usePlayerStore();
+  const { startDownload, pauseDownload, removeDownload } = useOfflineStore();
   const isPlayable = track.kind === 'song' || track.kind === 'video';
   const isUnavailable = Boolean(track.unavailable || unavailableIds[track.id]);
 
@@ -41,6 +45,7 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
     [],
   );
   const favorite = useLiveQuery(() => db.favorites.get(track.id), [track.id]);
+  const offlineMeta = useLiveQuery(() => db.offlineMeta.get(track.id), [track.id]);
   const isFav = Boolean(favorite);
 
   useEffect(() => {
@@ -159,6 +164,51 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                 />
                 <span>{isFav ? 'Remove from Favorites' : 'Save to Favorites'}</span>
               </button>
+
+              {isPlayable && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={async () => {
+                    if (offlineMeta?.status === 'downloading') {
+                      pauseDownload(track.id);
+                      flashAndClose('Paused download');
+                    } else if (offlineMeta?.status === 'complete') {
+                      await removeDownload(track.id);
+                      flashAndClose('Removed offline file');
+                    } else {
+                      void startDownload(track);
+                      flashAndClose(
+                        offlineMeta?.status === 'partial'
+                          ? 'Resuming download'
+                          : 'Downloading offline',
+                      );
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                >
+                  {offlineMeta?.status === 'downloading' ? (
+                    <>
+                      <PauseCircle className="h-3.5 w-3.5 text-amber-400" />
+                      <span>Pause download</span>
+                    </>
+                  ) : offlineMeta?.status === 'complete' ? (
+                    <>
+                      <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+                      <span>Remove offline copy</span>
+                    </>
+                  ) : (
+                    <>
+                      <ArrowDownToLine className="h-3.5 w-3.5 text-[#1ed760]" />
+                      <span>
+                        {offlineMeta?.status === 'partial'
+                          ? 'Resume offline download'
+                          : 'Download offline'}
+                      </span>
+                    </>
+                  )}
+                </button>
+              )}
 
               {isPlayable && (
                 <div className="border-t border-white/10 my-1 pt-1">

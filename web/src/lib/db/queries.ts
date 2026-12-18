@@ -1,7 +1,7 @@
 import type { TrackDTO } from '../../types/track';
-import { db, type PlaylistRecord } from './schema';
+import { db, type OfflineBlobRecord, type PlaylistRecord } from './schema';
 
-function sanitizeSnapshot(track: TrackDTO): TrackDTO {
+export function sanitizeSnapshot(track: TrackDTO): TrackDTO {
   return {
     id: track.id,
     title: track.title,
@@ -217,3 +217,32 @@ export async function moveTrackInPlaylist(
     updatedAt: Date.now(),
   });
 }
+
+export async function getOfflineBlob(trackId: string): Promise<OfflineBlobRecord | undefined> {
+  return db.offlineBlobs.get(trackId);
+}
+
+export async function touchOfflineAccess(trackId: string): Promise<void> {
+  try {
+    await db.offlineMeta.update(trackId, { lastAccessedAt: Date.now() });
+  } catch {
+    // ignore if missing
+  }
+}
+
+export async function removeOfflineDownload(trackId: string): Promise<void> {
+  await db.transaction('rw', db.offlineMeta, db.offlineChunks, db.offlineBlobs, async () => {
+    await db.offlineMeta.delete(trackId);
+    await db.offlineBlobs.delete(trackId);
+    await db.offlineChunks.where('trackId').equals(trackId).delete();
+  });
+}
+
+export async function clearAllOfflineDownloads(): Promise<void> {
+  await db.transaction('rw', db.offlineMeta, db.offlineChunks, db.offlineBlobs, async () => {
+    await db.offlineMeta.clear();
+    await db.offlineChunks.clear();
+    await db.offlineBlobs.clear();
+  });
+}
+

@@ -14,7 +14,9 @@ import {
 import { toggleFavorite } from '../../lib/db/queries';
 import { db } from '../../lib/db/schema';
 import { formatDuration } from '../../lib/format';
+import { useUiStore } from '../../store/ui';
 import type { TrackDTO } from '../../types/track';
+import { DownloadButton } from './DownloadButton';
 import { TrackMenu } from './TrackMenu';
 
 interface TrackRowProps {
@@ -44,7 +46,11 @@ export function TrackRow({
 }: TrackRowProps) {
   const isPlayable = item.kind === 'song' || item.kind === 'video';
   const favorite = useLiveQuery(() => db.favorites.get(item.id), [item.id]);
+  const offlineMeta = useLiveQuery(() => db.offlineMeta.get(item.id), [item.id]);
+  const isOnline = useUiStore((s) => s.isOnline);
   const isFav = Boolean(favorite);
+  const isDownloaded = offlineMeta?.status === 'complete';
+  const isDimmedOffline = !isOnline && isPlayable && !isDownloaded;
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -71,7 +77,7 @@ export function TrackRow({
       onKeyDown={handleKeyDown}
       className={`group h-16 px-3 rounded-xl flex items-center gap-3 transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1ed760] ${
         isActive ? 'bg-[#18211b]' : 'hover:bg-white/5'
-      } ${item.unavailable ? 'opacity-45 grayscale' : ''}`}
+      } ${item.unavailable || isDimmedOffline ? 'opacity-45 grayscale' : ''}`}
     >
       {/* Index / Play indicator */}
       <div className="w-7 text-center shrink-0">
@@ -131,6 +137,11 @@ export function TrackRow({
           {item.unavailable && (
             <span className="shrink-0 rounded bg-rose-500/15 border border-rose-500/30 px-1.5 text-[10px] font-medium text-rose-300">
               unavailable
+            </span>
+          )}
+          {isDownloaded && (
+            <span className="shrink-0 rounded bg-[#1ed760]/15 border border-[#1ed760]/30 px-1.5 text-[10px] font-medium text-[#1ed760]">
+              Downloaded
             </span>
           )}
         </div>
@@ -193,6 +204,12 @@ export function TrackRow({
                 <ListPlus className="h-4 w-4" />
               </button>
             )}
+          </div>
+        )}
+
+        {isPlayable && (
+          <div className="opacity-80 group-hover:opacity-100 transition-opacity">
+            <DownloadButton track={item} compact />
           </div>
         )}
 

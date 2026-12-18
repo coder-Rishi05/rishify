@@ -17,6 +17,7 @@ import { toggleFavorite } from '../../lib/db/queries';
 import { db } from '../../lib/db/schema';
 import { usePlayerStore } from '../../store/player';
 import { useUiStore } from '../../store/ui';
+import { DownloadButton } from '../track/DownloadButton';
 import { SeekBar } from './SeekBar';
 import { VolumeSlider } from './VolumeSlider';
 
@@ -188,6 +189,7 @@ export function PlayerBar() {
               </p>
             )}
           </div>
+          <DownloadButton track={currentTrack} compact />
           <button
             type="button"
             onClick={() => void toggleFavorite(currentTrack)}
