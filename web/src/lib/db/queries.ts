@@ -1,0 +1,219 @@
+import type { TrackDTO } from '../../types/track';
+import { db, type PlaylistRecord } from './schema';
+
+function sanitizeSnapshot(track: TrackDTO): TrackDTO {
+  return {
+    id: track.id,
+    title: track.title,
+    artist: track.artist,
+    artistId: track.artistId,
+    album: track.album,
+    albumId: track.albumId,
+    artwork: track.artwork,
+    duration: track.duration,
+    kind: track.kind,
+    explicit: Boolean(track.explicit),
+    unavailable: Boolean(track.unavailable),
+  };
+}
+
+export async function upsertTrackSnapshot(track: TrackDTO): Promise<void> {
+  const snap = sanitizeSnapshot(track);
+  await db.tracks.put({
+    ...snap,
+    updatedAt: Date.now(),
+  });
+}
+
+export async function getUnavailableMap(): Promise<Record<string, boolean>> {
+  try {
+    const all = await db.tracks.toArray();
+    const map: Record<string, boolean> = {};
+    for (const t of all) {
+      if (t.unavailable) {
+        map[t.id] = true;
+      }
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export async function markTrackUnavailable(
+  trackId: string,
+  unavailable = true,
+  fallbackSnapshot?: TrackDTO,
+): Promise<void> {
+  const now = Date.now();
+  await db.transaction('rw', db.tracks, db.favorites, db.recents, db.playlists, async () => {
+    const existing = await db.tracks.get(trackId);
+    if (existing) {
+      await db.tracks.update(trackId, { unavailable, updatedAt: now });
+    } else if (fallbackSnapshot) {
+      await db.tracks.put({
+        ...sanitizeSnapshot(fallbackSnapshot),
+        unavailable,
+        updatedAt: now,
+      });
+    }
+
+    const fav = await db.favorites.get(trackId);
+    if (fav) {
+      await db.favorites.update(trackId, {
+        track: { ...fav.track, unavailable },
+      });
+    }
+
+    const rec = await db.recents.get(trackId);
+    if (rec) {
+      await db.recents.update(trackId, {
+        track: { ...rec.track, unavailable },
+      });
+    }
+
+    const playlists = await db.playlists.toArray();
+    for (const pl of playlists) {
+      if (pl.id !== undefined && pl.tracks.some((t) => t.id === trackId)) {
+        await db.playlists.update(pl.id, {
+          tracks: pl.tracks.map((t) => (t.id === trackId ? { ...t, unavailable } : t)),
+          updatedAt: now,
+        });
+      }
+    }
+  });
+}
+
+export async function recordRecentPlay(track: TrackDTO): Promise<void> {
+  const snap = sanitizeSnapshot({ ...track, unavailable: false });
+  const now = Date.now();
+
+  await db.transaction('rw', db.tracks, db.recents, async () => {
+    await db.tracks.put({ ...snap, updatedAt: now });
+    const existing = await db.recents.get(snap.id);
+    await db.recents.put({
+      trackId: snap.id,
+      track: snap,
+      playedAt: now,
+      playCount: (existing?.playCount ?? 0) + 1,
+    });
+  });
+}
+
+export async function clearRecents(): Promise<void> {
+  await db.recents.clear();
+}
+
+export async function toggleFavorite(track: TrackDTO): Promise<boolean> {
+  const snap = sanitizeSnapshot(track);
+  const existing = await db.favorites.get(snap.id);
+  if (existing) {
+    await db.favorites.delete(snap.id);
+    return false;
+  }
+
+  await db.transaction('rw', db.tracks, db.favorites, async () => {
+    await db.tracks.put({ ...snap, updatedAt: Date.now() });
+    await db.favorites.put({
+      trackId: snap.id,
+      track: snap,
+      addedAt: Date.now(),
+    });
+  });
+  return true;
+}
+
+export async function createPlaylist(name: string, description?: string): Promise<number> {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    throw new Error('Playlist name is required');
+  }
+  const now = Date.now();
+  return db.playlists.add({
+    name: trimmed,
+    description: description?.trim() || undefined,
+    tracks: [],
+    createdAt: now,
+    updatedAt: now,
+  });
+}
+
+export async function renamePlaylist(playlistId: number, name: string): Promise<void> {
+  const trimmed = name.trim();
+  if (!trimmed) return;
+  await db.playlists.update(playlistId, { name: trimmed, updatedAt: Date.now() });
+}
+
+export async function deletePlaylist(playlistId: number): Promise<void> {
+  await db.playlists.delete(playlistId);
+}
+
+export async function getPlaylist(playlistId: number): Promise<PlaylistRecord | undefined> {
+  return db.playlists.get(playlistId);
+}
+
+export async function addTrackToPlaylist(
+  playlistId: number,
+  track: TrackDTO,
+): Promise<{ added: boolean }> {
+  const snap = sanitizeSnapshot(track);
+  const now = Date.now();
+
+  return db.transaction('rw', db.tracks, db.playlists, async () => {
+    await db.tracks.put({ ...snap, updatedAt: now });
+    const playlist = await db.playlists.get(playlistId);
+    if (!playlist) {
+      throw new Error('Playlist not found');
+    }
+
+    if (playlist.tracks.some((t) => t.id === snap.id)) {
+      return { added: false };
+    }
+
+    await db.playlists.update(playlistId, {
+      tracks: [...playlist.tracks, snap],
+      updatedAt: now,
+    });
+    return { added: true };
+  });
+}
+
+export async function removeTrackFromPlaylist(
+  playlistId: number,
+  trackIndex: number,
+): Promise<void> {
+  const playlist = await db.playlists.get(playlistId);
+  if (!playlist || trackIndex < 0 || trackIndex >= playlist.tracks.length) return;
+  const nextTracks = [...playlist.tracks];
+  nextTracks.splice(trackIndex, 1);
+  await db.playlists.update(playlistId, {
+    tracks: nextTracks,
+    updatedAt: Date.now(),
+  });
+}
+
+export async function moveTrackInPlaylist(
+  playlistId: number,
+  fromIndex: number,
+  toIndex: number,
+): Promise<void> {
+  const playlist = await db.playlists.get(playlistId);
+  if (!playlist) return;
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= playlist.tracks.length ||
+    toIndex >= playlist.tracks.length ||
+    fromIndex === toIndex
+  ) {
+    return;
+  }
+
+  const nextTracks = [...playlist.tracks];
+  const [moved] = nextTracks.splice(fromIndex, 1);
+  nextTracks.splice(toIndex, 0, moved);
+  await db.playlists.update(playlistId, {
+    tracks: nextTracks,
+    updatedAt: Date.now(),
+  });
+}

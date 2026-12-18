@@ -1,6 +1,7 @@
 import type { EngineStatus, RepeatMode, TrackDTO } from '../types/track';
 import { api, ApiError } from './api';
 import { AudioGraph, EQ_FREQUENCIES, type DeckId } from './audioGraph';
+import { getUnavailableMap, markTrackUnavailable, recordRecentPlay } from './db/queries';
 import { clamp } from './format';
 
 const PREFS_KEY = 'rishify_player_prefs_v1';
@@ -125,6 +126,7 @@ class AudioEngine {
   private activeBitrate: number | null = null;
 
   private loadGeneration = 0;
+  private recordedLoadGen = -1;
   private recoveryAttempts = 0;
   private lastRecoveryAt = -1;
   private recovering = false;
@@ -143,6 +145,12 @@ class AudioEngine {
     this.bindDeckEvents('B', this.decks.B);
 
     if (typeof window !== 'undefined') {
+      void getUnavailableMap().then((map) => {
+        if (Object.keys(map).length > 0) {
+          this.unavailableIds = { ...map, ...this.unavailableIds };
+          this.emit();
+        }
+      });
       window.addEventListener('online', () => {
         if (this.recovering || this.status === 'errored') {
           const track = this.getCurrentTrack();
@@ -333,6 +341,13 @@ class AudioEngine {
         this.recoveryAttempts = 0;
       }
       this.failedChainCount = 0;
+      if (this.recordedLoadGen !== this.loadGeneration) {
+        this.recordedLoadGen = this.loadGeneration;
+        const activeTrack = this.getCurrentTrack();
+        if (activeTrack) {
+          void recordRecentPlay(activeTrack);
+        }
+      }
       this.startRafLoop();
       this.emit();
     });
@@ -414,6 +429,104 @@ class AudioEngine {
     nextQueue.splice(insertAt, 0, track);
     this.queue = nextQueue;
     this.preloadedNext = null;
+    this.emit();
+  }
+
+  public moveQueueItem(fromIndex: number, toIndex: number): void {
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= this.queue.length ||
+      toIndex >= this.queue.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+
+    const nextQueue = [...this.queue];
+    const [moved] = nextQueue.splice(fromIndex, 1);
+    nextQueue.splice(toIndex, 0, moved);
+
+    if (this.currentIndex === fromIndex) {
+      this.currentIndex = toIndex;
+    } else if (fromIndex < this.currentIndex && toIndex >= this.currentIndex) {
+      this.currentIndex -= 1;
+    } else if (fromIndex > this.currentIndex && toIndex <= this.currentIndex) {
+      this.currentIndex += 1;
+    }
+
+    this.queue = nextQueue;
+    this.preloadedNext = null;
+    this.emit();
+  }
+
+  public removeFromQueue(index: number): void {
+    if (index < 0 || index >= this.queue.length) return;
+    const nextQueue = [...this.queue];
+    nextQueue.splice(index, 1);
+    this.preloadedNext = null;
+
+    if (nextQueue.length === 0) {
+      this.clearQueue();
+      return;
+    }
+
+    if (index < this.currentIndex) {
+      this.currentIndex -= 1;
+      this.queue = nextQueue;
+      this.emit();
+      return;
+    }
+
+    if (index === this.currentIndex) {
+      this.queue = nextQueue;
+      const nextIdx = Math.min(index, nextQueue.length - 1);
+      void this.loadAndPlayIndex(nextIdx);
+      return;
+    }
+
+    this.queue = nextQueue;
+    this.emit();
+  }
+
+  public clearQueue(): void {
+    this.loadGeneration += 1;
+    this.clearStallTimer();
+    this.stopRafLoop();
+    for (const deck of [this.decks.A, this.decks.B]) {
+      deck.pause();
+      deck.removeAttribute('src');
+      deck.load();
+    }
+    this.queue = [];
+    this.currentIndex = -1;
+    this.status = 'idle';
+    this.currentTime = 0;
+    this.duration = 0;
+    this.buffered = 0;
+    this.preloadedNext = null;
+    this.activeClient = null;
+    this.activeItag = null;
+    this.activeBitrate = null;
+    this.emit();
+  }
+
+  public async jumpToQueueIndex(index: number): Promise<void> {
+    if (index < 0 || index >= this.queue.length) return;
+    this.failedChainCount = 0;
+    await this.loadAndPlayIndex(index);
+  }
+
+  public setTrackUnavailable(track: TrackDTO, unavailable = true): void {
+    const nextMap = { ...this.unavailableIds };
+    if (unavailable) {
+      nextMap[track.id] = true;
+    } else {
+      delete nextMap[track.id];
+    }
+    this.unavailableIds = nextMap;
+    this.queue = this.queue.map((t) => (t.id === track.id ? { ...t, unavailable } : t));
+    void markTrackUnavailable(track.id, unavailable, track);
     this.emit();
   }
 
@@ -678,6 +791,8 @@ class AudioEngine {
         await standbyEl.play();
         if (gen !== this.loadGeneration) return;
         this.status = 'playing';
+        this.recordedLoadGen = gen;
+        void recordRecentPlay(track);
         this.startRafLoop();
         this.emit();
         return;
@@ -768,6 +883,13 @@ class AudioEngine {
         this.recoveryAttempts = 0;
       }
       this.failedChainCount = 0;
+      if (this.recordedLoadGen !== gen) {
+        this.recordedLoadGen = gen;
+        const activeTrack = this.getCurrentTrack();
+        if (activeTrack) {
+          void recordRecentPlay(activeTrack);
+        }
+      }
       this.startRafLoop();
       this.emit();
     } catch {
@@ -851,6 +973,7 @@ class AudioEngine {
     console.warn(`[Rishify] Track unavailable (${track.id}): ${reason}`);
     this.unavailableIds = { ...this.unavailableIds, [track.id]: true };
     this.queue = this.queue.map((t) => (t.id === track.id ? { ...t, unavailable: true } : t));
+    void markTrackUnavailable(track.id, true, track);
     this.failedChainCount += 1;
     this.setToast(`Skipped "${track.title}" (unavailable)`);
 
@@ -962,6 +1085,8 @@ class AudioEngine {
 
     try {
       await incomingEl.play();
+      this.recordedLoadGen = this.loadGeneration;
+      void recordRecentPlay(nextTrack);
       this.graph.setDeckGain(incomingId, 1, fadeSec);
       this.graph.setDeckGain(outgoingId, 0, fadeSec);
       window.setTimeout(() => {

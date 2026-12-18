@@ -7,6 +7,11 @@ interface PlayerStore extends EngineSnapshot {
   playQueue: (tracks: TrackDTO[], startIndex?: number) => Promise<void>;
   enqueue: (track: TrackDTO) => void;
   playNextInQueue: (track: TrackDTO) => void;
+  moveQueueItem: (fromIndex: number, toIndex: number) => void;
+  removeFromQueue: (index: number) => void;
+  clearQueue: () => void;
+  jumpToQueueIndex: (index: number) => Promise<void>;
+  setTrackUnavailable: (track: TrackDTO, unavailable?: boolean) => void;
   togglePlay: () => Promise<void>;
   pause: () => void;
   resume: () => Promise<void>;
@@ -30,6 +35,11 @@ export const usePlayerStore = create<PlayerStore>(() => ({
   playQueue: (tracks, startIndex) => audioEngine.playQueue(tracks, startIndex),
   enqueue: (track) => audioEngine.enqueue(track),
   playNextInQueue: (track) => audioEngine.playNextInQueue(track),
+  moveQueueItem: (fromIndex, toIndex) => audioEngine.moveQueueItem(fromIndex, toIndex),
+  removeFromQueue: (index) => audioEngine.removeFromQueue(index),
+  clearQueue: () => audioEngine.clearQueue(),
+  jumpToQueueIndex: (index) => audioEngine.jumpToQueueIndex(index),
+  setTrackUnavailable: (track, unavailable) => audioEngine.setTrackUnavailable(track, unavailable),
   togglePlay: () => audioEngine.togglePlay(),
   pause: () => audioEngine.pause(),
   resume: () => audioEngine.resume(),

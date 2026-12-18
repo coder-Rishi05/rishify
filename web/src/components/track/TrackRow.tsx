@@ -1,7 +1,21 @@
 import type { KeyboardEvent } from 'react';
-import { Disc3, ListPlus, ListStart, Play, Volume2 } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  ArrowDown,
+  ArrowUp,
+  Disc3,
+  Heart,
+  ListPlus,
+  ListStart,
+  Play,
+  Trash2,
+  Volume2,
+} from 'lucide-react';
+import { toggleFavorite } from '../../lib/db/queries';
+import { db } from '../../lib/db/schema';
 import { formatDuration } from '../../lib/format';
 import type { TrackDTO } from '../../types/track';
+import { TrackMenu } from './TrackMenu';
 
 interface TrackRowProps {
   item: TrackDTO;
@@ -11,6 +25,9 @@ interface TrackRowProps {
   onPlay: (item: TrackDTO, index: number) => void;
   onPlayNext?: (item: TrackDTO) => void;
   onEnqueue?: (item: TrackDTO) => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  onRemoveFromPlaylist?: () => void;
 }
 
 export function TrackRow({
@@ -21,8 +38,13 @@ export function TrackRow({
   onPlay,
   onPlayNext,
   onEnqueue,
+  onMoveUp,
+  onMoveDown,
+  onRemoveFromPlaylist,
 }: TrackRowProps) {
   const isPlayable = item.kind === 'song' || item.kind === 'video';
+  const favorite = useLiveQuery(() => db.favorites.get(item.id), [item.id]);
+  const isFav = Boolean(favorite);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -49,7 +71,7 @@ export function TrackRow({
       onKeyDown={handleKeyDown}
       className={`group h-16 px-3 rounded-xl flex items-center gap-3 transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1ed760] ${
         isActive ? 'bg-[#18211b]' : 'hover:bg-white/5'
-      } ${item.unavailable ? 'opacity-45' : ''}`}
+      } ${item.unavailable ? 'opacity-45 grayscale' : ''}`}
     >
       {/* Index / Play indicator */}
       <div className="w-7 text-center shrink-0">
@@ -92,7 +114,11 @@ export function TrackRow({
         <div className="flex items-center gap-1.5 min-w-0">
           <p
             className={`text-sm font-medium truncate ${
-              isActive ? 'text-[#1ed760]' : 'text-white'
+              item.unavailable
+                ? 'text-zinc-400 line-through'
+                : isActive
+                  ? 'text-[#1ed760]'
+                  : 'text-white'
             }`}
           >
             {item.title}
@@ -103,7 +129,7 @@ export function TrackRow({
             </span>
           )}
           {item.unavailable && (
-            <span className="shrink-0 rounded bg-rose-500/15 border border-rose-500/30 px-1.5 text-[10px] text-rose-300">
+            <span className="shrink-0 rounded bg-rose-500/15 border border-rose-500/30 px-1.5 text-[10px] font-medium text-rose-300">
               unavailable
             </span>
           )}
@@ -114,36 +140,92 @@ export function TrackRow({
         </p>
       </div>
 
-      {/* Quick Queue Actions */}
-      {isPlayable && (onPlayNext || onEnqueue) && (
-        <div
-          className="hidden sm:flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {onPlayNext && (
+      {/* Reorder / Quick Queue / Favorite / Menu Actions */}
+      <div
+        className="flex items-center gap-1 shrink-0"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        {(onMoveUp || onMoveDown) && (
+          <div className="hidden sm:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
             <button
               type="button"
-              onClick={() => onPlayNext(item)}
-              title="Play next"
-              aria-label={`Play ${item.title} next`}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              onClick={onMoveUp}
+              disabled={!onMoveUp}
+              aria-label={`Move ${item.title} up`}
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
             >
-              <ListStart className="h-4 w-4" />
+              <ArrowUp className="h-3.5 w-3.5" />
             </button>
-          )}
-          {onEnqueue && (
             <button
               type="button"
-              onClick={() => onEnqueue(item)}
-              title="Add to queue"
-              aria-label={`Add ${item.title} to queue`}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              onClick={onMoveDown}
+              disabled={!onMoveDown}
+              aria-label={`Move ${item.title} down`}
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
             >
-              <ListPlus className="h-4 w-4" />
+              <ArrowDown className="h-3.5 w-3.5" />
             </button>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+
+        {isPlayable && (onPlayNext || onEnqueue) && (
+          <div className="hidden md:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+            {onPlayNext && (
+              <button
+                type="button"
+                onClick={() => onPlayNext(item)}
+                title="Play next"
+                aria-label={`Play ${item.title} next`}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <ListStart className="h-4 w-4" />
+              </button>
+            )}
+            {onEnqueue && (
+              <button
+                type="button"
+                onClick={() => onEnqueue(item)}
+                title="Add to queue"
+                aria-label={`Add ${item.title} to queue`}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <ListPlus className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {isPlayable && (
+          <button
+            type="button"
+            onClick={() => void toggleFavorite(item)}
+            aria-label={isFav ? `Remove ${item.title} from Favorites` : `Save ${item.title} to Favorites`}
+            aria-pressed={isFav}
+            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+              isFav
+                ? 'text-[#1ed760] opacity-100'
+                : 'text-zinc-500 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
+          </button>
+        )}
+
+        {onRemoveFromPlaylist && (
+          <button
+            type="button"
+            onClick={onRemoveFromPlaylist}
+            title="Remove from playlist"
+            aria-label={`Remove ${item.title} from playlist`}
+            className="hidden sm:inline-flex p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-white/10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        )}
+
+        <TrackMenu track={item} onRemoveFromPlaylist={onRemoveFromPlaylist} />
+      </div>
 
       {/* Duration */}
       <span className="text-xs tabular-nums text-zinc-500 w-11 text-right shrink-0">

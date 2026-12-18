@@ -14,23 +14,36 @@ interface UiState {
   authStatus: AuthStatus;
   authError: string | null;
   oauthEnabled: boolean;
+  isOnline: boolean;
+  queueOpen: boolean;
   health: HealthResponse | null;
   initAuth: () => Promise<void>;
   unlock: (passphrase: string) => Promise<boolean>;
   lock: () => void;
   refreshHealth: () => Promise<void>;
+  setOnline: (online: boolean) => void;
+  setQueueOpen: (open: boolean) => void;
+  toggleQueueOpen: () => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
   authStatus: getStoredPassphrase() ? 'checking' : 'locked',
   authError: null,
   oauthEnabled: false,
+  isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
+  queueOpen: false,
   health: null,
 
   initAuth: async () => {
     const token = getStoredPassphrase();
     if (!token) {
       set({ authStatus: 'locked', authError: null });
+      return;
+    }
+
+    // If already offline on reload, trust locally saved passphrase so Dexie Library works offline
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      set({ authStatus: 'authenticated', isOnline: false, authError: null });
       return;
     }
 
@@ -43,10 +56,8 @@ export const useUiStore = create<UiState>((set) => ({
         clearStoredPassphrase();
         set({ authStatus: 'locked', authError: 'Saved passphrase was rejected.' });
       } else {
-        set({
-          authStatus: 'locked',
-          authError: err instanceof Error ? err.message : 'Unable to reach Worker.',
-        });
+        // Network failure/offline: keep local session unlocked so offline Library remains accessible
+        set({ authStatus: 'authenticated', authError: null });
       }
     }
   },
@@ -90,4 +101,8 @@ export const useUiStore = create<UiState>((set) => ({
       set({ health: null });
     }
   },
+
+  setOnline: (online: boolean) => set({ isOnline: online }),
+  setQueueOpen: (open: boolean) => set({ queueOpen: open }),
+  toggleQueueOpen: () => set((s) => ({ queueOpen: !s.queueOpen })),
 }));

@@ -1,5 +1,8 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Disc3,
+  Heart,
+  ListMusic,
   Loader2,
   Pause,
   Play,
@@ -10,7 +13,10 @@ import {
   SkipForward,
   X,
 } from 'lucide-react';
+import { toggleFavorite } from '../../lib/db/queries';
+import { db } from '../../lib/db/schema';
 import { usePlayerStore } from '../../store/player';
+import { useUiStore } from '../../store/ui';
 import { SeekBar } from './SeekBar';
 import { VolumeSlider } from './VolumeSlider';
 
@@ -39,6 +45,13 @@ export function PlayerBar() {
     toggleShuffle,
     clearError,
   } = usePlayerStore();
+  const { queueOpen, toggleQueueOpen } = useUiStore();
+
+  const favRecord = useLiveQuery(
+    () => (currentTrack ? db.favorites.get(currentTrack.id) : undefined),
+    [currentTrack?.id],
+  );
+  const isFav = Boolean(favRecord);
 
   // Spec: Player bar renders null on empty queue
   if (queue.length === 0 || !currentTrack) {
@@ -103,6 +116,27 @@ export function PlayerBar() {
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
+              onClick={() => void toggleFavorite(currentTrack)}
+              aria-label={isFav ? 'Remove from Favorites' : 'Save to Favorites'}
+              className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                isFav ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={toggleQueueOpen}
+              aria-label="Toggle queue"
+              aria-expanded={queueOpen}
+              className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                queueOpen ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <ListMusic className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
               onClick={() => void togglePlay()}
               aria-label={isPlaying ? 'Pause' : 'Play'}
               className="h-10 w-10 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition-colors cursor-pointer"
@@ -154,6 +188,18 @@ export function PlayerBar() {
               </p>
             )}
           </div>
+          <button
+            type="button"
+            onClick={() => void toggleFavorite(currentTrack)}
+            aria-label={isFav ? 'Remove from Favorites' : 'Save to Favorites'}
+            aria-pressed={isFav}
+            title={isFav ? 'Remove from Favorites' : 'Save to Favorites'}
+            className={`p-1.5 rounded-full transition-colors shrink-0 cursor-pointer ${
+              isFav ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
+          </button>
         </div>
 
         {/* Center: Transport + Seek */}
@@ -228,8 +274,24 @@ export function PlayerBar() {
           />
         </div>
 
-        {/* Right: Volume */}
-        <div className="flex items-center justify-end">
+        {/* Right: Queue + Volume */}
+        <div className="flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={toggleQueueOpen}
+            aria-label="Toggle queue"
+            aria-expanded={queueOpen}
+            title="Queue"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors cursor-pointer ${
+              queueOpen
+                ? 'text-[#1ed760] bg-[#1ed760]/10'
+                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <ListMusic className="h-4 w-4" />
+            <span className="tabular-nums text-[11px]">{queue.length}</span>
+          </button>
+
           <VolumeSlider
             volume={volume}
             muted={muted}

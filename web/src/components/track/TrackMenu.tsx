@@ -1,0 +1,251 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  Ban,
+  Check,
+  Heart,
+  ListMusic,
+  ListPlus,
+  ListStart,
+  MoreHorizontal,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import {
+  addTrackToPlaylist,
+  createPlaylist,
+  toggleFavorite,
+} from '../../lib/db/queries';
+import { db } from '../../lib/db/schema';
+import { usePlayerStore } from '../../store/player';
+import type { TrackDTO } from '../../types/track';
+
+interface TrackMenuProps {
+  track: TrackDTO;
+  onRemoveFromPlaylist?: () => void;
+}
+
+export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
+  const [open, setOpen] = useState(false);
+  const [showPlaylists, setShowPlaylists] = useState(false);
+  const [newPlaylistName, setNewPlaylistName] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const { playNextInQueue, enqueue, unavailableIds, setTrackUnavailable } = usePlayerStore();
+  const isPlayable = track.kind === 'song' || track.kind === 'video';
+  const isUnavailable = Boolean(track.unavailable || unavailableIds[track.id]);
+
+  const playlists = useLiveQuery(
+    () => db.playlists.orderBy('updatedAt').reverse().toArray(),
+    [],
+  );
+  const favorite = useLiveQuery(() => db.favorites.get(track.id), [track.id]);
+  const isFav = Boolean(favorite);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setShowPlaylists(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        setShowPlaylists(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const flashAndClose = (msg: string) => {
+    setFeedback(msg);
+    window.setTimeout(() => {
+      setFeedback(null);
+      setOpen(false);
+      setShowPlaylists(false);
+    }, 650);
+  };
+
+  const handleCreateAndAdd = async (e: FormEvent) => {
+    e.preventDefault();
+    const name = newPlaylistName.trim();
+    if (!name) return;
+    const id = await createPlaylist(name);
+    await addTrackToPlaylist(id, track);
+    setNewPlaylistName('');
+    flashAndClose(`Added to ${name}`);
+  };
+
+  return (
+    <div
+      ref={menuRef}
+      className="relative"
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={`More actions for ${track.title}`}
+        aria-expanded={open}
+        className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-xl border border-white/10 bg-[#18181b] shadow-2xl py-1.5 text-xs text-zinc-200"
+        >
+          {feedback ? (
+            <div className="px-3 py-2.5 flex items-center gap-2 text-[#1ed760] font-medium">
+              <Check className="h-3.5 w-3.5" />
+              <span>{feedback}</span>
+            </div>
+          ) : (
+            <>
+              {isPlayable && (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      playNextInQueue(track);
+                      flashAndClose('Playing next');
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <ListStart className="h-3.5 w-3.5 text-zinc-400" />
+                    <span>Play next</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      enqueue(track);
+                      flashAndClose('Added to queue');
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <ListPlus className="h-3.5 w-3.5 text-zinc-400" />
+                    <span>Add to queue</span>
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={async () => {
+                  const next = await toggleFavorite(track);
+                  flashAndClose(next ? 'Added to Favorites' : 'Removed from Favorites');
+                }}
+                className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+              >
+                <Heart
+                  className={`h-3.5 w-3.5 ${
+                    isFav ? 'text-[#1ed760] fill-[#1ed760]' : 'text-zinc-400'
+                  }`}
+                />
+                <span>{isFav ? 'Remove from Favorites' : 'Save to Favorites'}</span>
+              </button>
+
+              {isPlayable && (
+                <div className="border-t border-white/10 my-1 pt-1">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setShowPlaylists((v) => !v)}
+                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center justify-between cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <ListMusic className="h-3.5 w-3.5 text-zinc-400" />
+                      <span>Add to playlist</span>
+                    </span>
+                    <span className="text-[10px] text-zinc-500">{showPlaylists ? '−' : '+'}</span>
+                  </button>
+
+                  {showPlaylists && (
+                    <div className="px-2 pb-1.5 space-y-1 max-h-48 overflow-y-auto">
+                      {playlists?.map((pl) => (
+                        <button
+                          key={pl.id}
+                          type="button"
+                          onClick={async () => {
+                            if (pl.id === undefined) return;
+                            const { added } = await addTrackToPlaylist(pl.id, track);
+                            flashAndClose(added ? `Added to ${pl.name}` : `Already in ${pl.name}`);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-white/10 truncate text-zinc-300 cursor-pointer"
+                        >
+                          {pl.name}
+                        </button>
+                      ))}
+
+                      <form onSubmit={handleCreateAndAdd} className="flex items-center gap-1 pt-1">
+                        <input
+                          type="text"
+                          value={newPlaylistName}
+                          onChange={(e) => setNewPlaylistName(e.target.value)}
+                          placeholder="New playlist..."
+                          className="flex-1 min-w-0 rounded-lg bg-[#0a0a0a] border border-white/10 px-2 py-1 text-[11px] text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1ed760]"
+                        />
+                        <button
+                          type="submit"
+                          aria-label="Create playlist and add track"
+                          className="p-1 rounded-lg bg-[#1ed760] text-black hover:bg-[#3be477] cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </form>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {onRemoveFromPlaylist && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onRemoveFromPlaylist();
+                    setOpen(false);
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-rose-500/15 text-rose-300 flex items-center gap-2.5 cursor-pointer border-t border-white/10 mt-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Remove from playlist</span>
+                </button>
+              )}
+
+              {isUnavailable && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setTrackUnavailable(track, false);
+                    flashAndClose('Cleared unavailable flag');
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-white/10 text-amber-300 flex items-center gap-2.5 cursor-pointer border-t border-white/10 mt-1"
+                >
+                  <Ban className="h-3.5 w-3.5" />
+                  <span>Retry track availability</span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

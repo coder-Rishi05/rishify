@@ -6,10 +6,12 @@ import { MobileNav } from './components/layout/MobileNav';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
 import { PlayerBar } from './components/player/PlayerBar';
+import { QueueDrawer } from './components/player/QueueDrawer';
 import { useMediaSession } from './lib/hooks/useMediaSession';
 import { useShortcuts } from './lib/hooks/useShortcuts';
 import { Home } from './routes/Home';
 import { Library } from './routes/Library';
+import { Playlist } from './routes/Playlist';
 import { Search } from './routes/Search';
 import { usePlayerStore } from './store/player';
 import { useUiStore } from './store/ui';
@@ -35,10 +37,12 @@ function AuthenticatedDeck() {
               <Route path="/" element={<Home />} />
               <Route path="/search" element={<Search />} />
               <Route path="/library" element={<Library />} />
+              <Route path="/playlist/:id" element={<Playlist />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
         </div>
+        <QueueDrawer />
         <PlayerBar />
         <MobileNav />
       </div>
@@ -47,12 +51,28 @@ function AuthenticatedDeck() {
 }
 
 export function App() {
-  const { authStatus, initAuth, refreshHealth } = useUiStore();
+  const { authStatus, initAuth, refreshHealth, setOnline } = useUiStore();
 
   useEffect(() => {
+    const onOnline = () => {
+      setOnline(true);
+      void refreshHealth();
+    };
+    const onOffline = () => {
+      setOnline(false);
+    };
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+
     void refreshHealth();
     void initAuth();
-  }, [initAuth, refreshHealth]);
+
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [initAuth, refreshHealth, setOnline]);
 
   if (authStatus === 'checking') {
     return (
