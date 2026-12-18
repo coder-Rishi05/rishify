@@ -83,6 +83,7 @@ export function PlayerBar() {
               <img
                 src={currentTrack.artwork}
                 alt={currentTrack.title}
+                referrerPolicy="no-referrer"
                 className="h-10 w-10 rounded-md object-cover shrink-0 bg-zinc-900"
               />
             ) : (
@@ -134,6 +135,7 @@ export function PlayerBar() {
             <img
               src={currentTrack.artwork}
               alt={currentTrack.title}
+              referrerPolicy="no-referrer"
               className="h-14 w-14 rounded-lg object-cover shrink-0 bg-zinc-900 border border-white/10"
             />
           ) : (

@@ -1,3 +1,5 @@
+import type { TrackDTO, TrackKind } from '../types/track';
+
 const PASSPHRASE_KEY = 'rishify_passphrase';
 
 export interface HealthResponse {
@@ -20,6 +22,15 @@ export interface ResolveResponse {
   itag: number;
   duration?: number;
   client?: string;
+}
+
+export interface SearchResponse {
+  items: TrackDTO[];
+  cursor?: string;
+}
+
+export interface SuggestResponse {
+  items: string[];
 }
 
 export class ApiError extends Error {
@@ -93,4 +104,19 @@ export const api = {
       },
       true,
     ),
+  search: (
+    params: { q: string; type?: TrackKind; limit?: number; cursor?: string },
+    signal?: AbortSignal,
+  ) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.type) qs.set('type', params.type);
+    if (params.limit) qs.set('limit', String(params.limit));
+    if (params.cursor) qs.set('cursor', params.cursor);
+    return request<SearchResponse>(`/api/search?${qs.toString()}`, { signal }, true);
+  },
+  suggest: (q: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams({ q });
+    return request<SuggestResponse>(`/api/suggest?${qs.toString()}`, { signal }, true);
+  },
 };

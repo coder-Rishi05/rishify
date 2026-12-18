@@ -1,4 +1,4 @@
-export type TrackKind = 'song' | 'video';
+export type TrackKind = 'song' | 'video' | 'album' | 'artist' | 'playlist';
 
 export interface TrackDTO {
   id: string;

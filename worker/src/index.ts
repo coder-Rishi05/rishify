@@ -2,7 +2,9 @@ import { Hono } from 'hono';
 import { AppError, errorResponse } from './lib/errors';
 import { healthRoute } from './routes/health';
 import { resolveRoute } from './routes/resolve';
+import { searchRoute } from './routes/search';
 import { streamRoute } from './routes/stream';
+import { suggestRoute } from './routes/suggest';
 import type { AppBindings } from './types';
 
 const app = new Hono<AppBindings>();
@@ -56,6 +58,8 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.route('/api/health', healthRoute);
+app.route('/api/search', searchRoute);
+app.route('/api/suggest', suggestRoute);
 app.route('/api/resolve', resolveRoute);
 app.route('/api/stream', streamRoute);
 

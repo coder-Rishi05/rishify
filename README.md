@@ -4,7 +4,7 @@
 
 <br/>
 
-[![Phase](https://img.shields.io/badge/PASSED-Phase_2_Player_Deck-1ed760?style=for-the-badge&logo=cloudflareworkers&logoColor=black)](./plan.md)
+[![Phase](https://img.shields.io/badge/PASSED-Phase_3_Search_%2B_Home-1ed760?style=for-the-badge&logo=cloudflareworkers&logoColor=black)](./plan.md)
 [![Runtime](https://img.shields.io/badge/EDGE-Cloudflare_Workers_%2B_Hono-0a0a0a?style=for-the-badge&logo=cloudflare&logoColor=1ed760)](./worker/src/index.ts)
 [![Client](https://img.shields.io/badge/PWA-React_19_%2B_Web_Audio-0a0a0a?style=for-the-badge&logo=react&logoColor=1ed760)](./web/src/App.tsx)
 [![Cost](https://img.shields.io/badge/INFRA_COST-%240%2Fmo-10b981?style=for-the-badge)](./wrangler.toml)
@@ -45,8 +45,8 @@ User hits Play
 | `00` | **Phase 0 — Scaffold** | Hono Worker, Bearer passphrase gate, dark `#0a0a0a` Vite + React 19 shell, `/api/health` | `✓ DONE` |
 | `01` | **Phase 1 — Resolve + Stream** | `🚧 HARD GATE` HMAC-signed URLs, `206` Range proxy, format chains, client rotation | `✓ PASSED` |
 | `02` | **Phase 2 — Player** | Singleton A/B audio engine, seek/volume sliders, MediaSession lockscreen, auto-recover | `✓ PASSED` |
-| `03` | **Phase 3 — Search + Home** | 250ms debounced search, tabs, trending shelves, virtualized rows (`>100`) | `▶ NEXT` |
-| `04` | **Phase 4 — Library** | Dexie IndexedDB playlists, favorites, recents, queue reorder, track snapshots | `⏭ QUEUED` |
+| `03` | **Phase 3 — Search + Home** | 250ms debounced search, tabs, trending shelves, virtualized rows (`>100`) | `✓ PASSED` |
+| `04` | **Phase 4 — Library** | Dexie IndexedDB playlists, favorites, recents, queue reorder, track snapshots | `▶ NEXT` |
 | `05` | **Phase 5 — Offline** | 8GB LRU blob vault, `navigator.storage.persist()`, resumable Range downloads | `⏭ QUEUED` |
 | `06` | **Phase 6 — Premium DSP** | 10-band EQ + presets, 0–12s crossfade, gapless swap, RMS normalization, pitch-safe speed | `⏭ QUEUED` |
 | `07` | **Phase 7 — Discovery** | `/api/radio` autoplay, "Made for you" mix, LRCLIB synced lyrics, stats & wrap | `⏭ QUEUED` |

@@ -1,20 +1,396 @@
-import { Search as SearchIcon } from 'lucide-react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Clock, Loader2, Search as SearchIcon, Sparkles, X } from 'lucide-react';
+import { TrackCard } from '../components/track/TrackCard';
+import { VirtualizedTrackList } from '../components/track/VirtualizedTrackList';
+import { useSearch } from '../lib/hooks/useSearch';
+import { usePlayerStore } from '../store/player';
+import type { TrackDTO, TrackKind } from '../types/track';
+
+const SEARCH_TABS: { id: TrackKind; label: string }[] = [
+  { id: 'song', label: 'Songs' },
+  { id: 'video', label: 'Videos' },
+  { id: 'album', label: 'Albums' },
+  { id: 'artist', label: 'Artists' },
+  { id: 'playlist', label: 'Playlists' },
+];
+
+const QUICK_MOODS = [
+  'Lo-Fi Beats',
+  'Synthwave',
+  'Jazz Classics',
+  'Indie Rock',
+  'Electronic',
+  'Acoustic',
+  'Classical Piano',
+  'Ambient',
+];
+
+function ListSkeleton() {
+  return (
+    <div className="space-y-0.5" aria-busy="true" aria-label="Loading search results">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="h-16 px-3 rounded-xl flex items-center gap-3 animate-pulse">
+          <div className="w-7 h-3 rounded bg-white/10 shrink-0" />
+          <div className="h-11 w-11 rounded-md bg-white/10 shrink-0" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3.5 w-48 max-w-[60%] rounded bg-white/10" />
+            <div className="h-3 w-32 max-w-[40%] rounded bg-white/5" />
+          </div>
+          <div className="w-10 h-3 rounded bg-white/10 shrink-0" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GridSkeleton() {
+  return (
+    <div
+      className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4"
+      aria-busy="true"
+      aria-label="Loading catalog cards"
+    >
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="rounded-xl border border-white/10 bg-[#141414] p-3.5 animate-pulse">
+          <div className="w-full aspect-square rounded-lg bg-white/10 mb-3" />
+          <div className="h-3.5 w-3/4 rounded bg-white/10 mb-2" />
+          <div className="h-3 w-1/2 rounded bg-white/5" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function Search() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQ = searchParams.get('q') ?? '';
+  const urlType = (searchParams.get('type') as TrackKind | null) ?? 'song';
+
+  const {
+    query,
+    setQuery,
+    debouncedQuery,
+    type,
+    setType,
+    items,
+    cursor,
+    loading,
+    loadingMore,
+    error,
+    suggestions,
+    recentSearches,
+    clearRecent,
+    loadMore,
+  } = useSearch(urlQ, SEARCH_TABS.some((t) => t.id === urlType) ? urlType : 'song');
+
+  const { currentTrack, status, unavailableIds, playQueue, playNextInQueue, enqueue } =
+    usePlayerStore();
+
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [highlightIdx, setHighlightIdx] = useState(-1);
+
+  // Sync external ?q=&type= changes (e.g. clicking an album from Home)
+  useEffect(() => {
+    if (urlQ && urlQ !== query) {
+      setQuery(urlQ);
+    }
+    if (urlType && SEARCH_TABS.some((t) => t.id === urlType) && urlType !== type) {
+      setType(urlType);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlQ, urlType]);
+
+  const commitQuery = (nextQ: string, nextType: TrackKind = type) => {
+    setQuery(nextQ);
+    setType(nextType);
+    setSuggestOpen(false);
+    setHighlightIdx(-1);
+    if (nextQ.trim()) {
+      setSearchParams({ q: nextQ.trim(), type: nextType }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
+
+  const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setSuggestOpen(false);
+      setHighlightIdx(-1);
+      return;
+    }
+
+    if (!suggestOpen || suggestions.length === 0) {
+      if (e.key === 'Enter' && query.trim()) {
+        setSuggestOpen(false);
+        setSearchParams({ q: query.trim(), type }, { replace: true });
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightIdx((prev) => (prev + 1) % suggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightIdx((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const chosen = highlightIdx >= 0 ? suggestions[highlightIdx] : query;
+      if (chosen.trim()) {
+        commitQuery(chosen);
+      }
+    }
+  };
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const nextTab = SEARCH_TABS[(idx + 1) % SEARCH_TABS.length];
+      setType(nextTab.id);
+      if (query.trim()) setSearchParams({ q: query.trim(), type: nextTab.id }, { replace: true });
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prevTab = SEARCH_TABS[(idx - 1 + SEARCH_TABS.length) % SEARCH_TABS.length];
+      setType(prevTab.id);
+      if (query.trim()) setSearchParams({ q: query.trim(), type: prevTab.id }, { replace: true });
+    }
+  };
+
+  const handlePlayRow = (_item: TrackDTO, index: number) => {
+    void playQueue(items, index);
+  };
+
+  const handleCardSelect = (item: TrackDTO) => {
+    if (item.kind === 'song' || item.kind === 'video') {
+      const idx = items.findIndex((x) => x.id === item.id);
+      void playQueue(items, idx >= 0 ? idx : 0);
+      return;
+    }
+
+    const drillQuery =
+      item.kind === 'artist'
+        ? item.title
+        : `${item.title} ${item.artist !== 'YouTube Music' ? item.artist : ''}`.trim();
+    commitQuery(drillQuery, 'song');
+  };
+
+  const isRowView = type === 'song' || type === 'video';
+  const isPlaying = status === 'playing';
+
   return (
     <div className="space-y-6">
-      <div className="relative max-w-xl">
-        <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+      {/* Search Input + Suggestions */}
+      <div className="relative max-w-2xl">
+        <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none" />
         <input
+          id="catalog-search-input"
+          name="q"
           type="search"
-          disabled
-          placeholder="Search songs, artists, albums (available in Phase 3)..."
-          className="w-full rounded-xl border border-white/10 bg-[#141414] pl-10 pr-4 py-2.5 text-sm text-zinc-400 placeholder:text-zinc-600 cursor-not-allowed"
+          autoFocus
+          autoComplete="off"
+          value={query}
+          onFocus={() => setSuggestOpen(true)}
+          onBlur={() => window.setTimeout(() => setSuggestOpen(false), 150)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setSuggestOpen(true);
+            setHighlightIdx(-1);
+          }}
+          onKeyDown={handleInputKeyDown}
+          placeholder="Search songs, artists, albums, or videos..."
+          aria-label="Search music catalog"
+          aria-autocomplete="list"
+          aria-expanded={suggestOpen && suggestions.length > 0}
+          className="w-full rounded-full border border-white/10 bg-[#141414] pl-10 pr-10 py-3 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1ed760] transition-colors"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => commitQuery('')}
+            aria-label="Clear search"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+
+        {suggestOpen && suggestions.length > 0 && query.trim() && (
+          <ul
+            role="listbox"
+            aria-label="Search suggestions"
+            className="absolute z-30 left-0 right-0 mt-2 rounded-2xl border border-white/10 bg-[#161618] shadow-2xl overflow-hidden py-1.5"
+          >
+            {suggestions.map((suggestion, idx) => (
+              <li key={suggestion}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={highlightIdx === idx}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    commitQuery(suggestion);
+                  }}
+                  className={`w-full text-left px-4 py-2 text-sm flex items-center gap-3 cursor-pointer ${
+                    highlightIdx === idx
+                      ? 'bg-white/10 text-white'
+                      : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  <SearchIcon className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                  <span className="truncate">{suggestion}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      <div className="rounded-xl border border-dashed border-white/10 bg-[#141414]/50 p-8 text-center text-sm text-zinc-500">
-        Catalog search activates in Phase 3 after the Phase 1 resolve/stream gate passes.
+
+      {/* Category Tabs */}
+      <div role="tablist" aria-label="Search categories" className="flex flex-wrap items-center gap-2">
+        {SEARCH_TABS.map((tab, idx) => {
+          const active = type === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setType(tab.id);
+                if (query.trim()) {
+                  setSearchParams({ q: query.trim(), type: tab.id }, { replace: true });
+                }
+              }}
+              onKeyDown={(e) => handleTabKeyDown(e, idx)}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1ed760] ${
+                active
+                  ? 'bg-[#1ed760] text-black'
+                  : 'bg-[#18181b] text-zinc-300 hover:bg-white/10 hover:text-white border border-white/10'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
+
+      {/* Idle Empty State: Recent Searches + Quick Moods */}
+      {!debouncedQuery && (
+        <div className="space-y-8 pt-2">
+          {recentSearches.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-zinc-500" />
+                  <span>Recent Searches</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={clearRecent}
+                  className="text-xs text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {recentSearches.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => commitQuery(term)}
+                    className="rounded-full border border-white/10 bg-[#141414] hover:bg-white/10 px-3.5 py-1.5 text-xs text-zinc-200 transition-colors cursor-pointer"
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#1ed760]" />
+              <span>Browse by Mood</span>
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {QUICK_MOODS.map((mood) => (
+                <button
+                  key={mood}
+                  type="button"
+                  onClick={() => commitQuery(mood, 'song')}
+                  className="rounded-xl border border-white/10 bg-gradient-to-br from-[#171b18] to-[#111113] hover:border-[#1ed760]/40 p-4 text-left text-sm font-semibold text-white transition-colors cursor-pointer"
+                >
+                  {mood}
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Error State */}
+      {debouncedQuery && error && !loading && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
+          {error}
+        </div>
+      )}
+
+      {/* Skeleton Loading State */}
+      {debouncedQuery && loading && (isRowView ? <ListSkeleton /> : <GridSkeleton />)}
+
+      {/* Zero Results Empty State */}
+      {debouncedQuery && !loading && !error && items.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-white/10 bg-[#141414]/60 p-10 text-center space-y-2">
+          <p className="text-sm font-medium text-white">No {type}s found for &ldquo;{debouncedQuery}&rdquo;</p>
+          <p className="text-xs text-zinc-500">
+            Try a different spelling or switch to another category tab above.
+          </p>
+        </div>
+      )}
+
+      {/* Results */}
+      {debouncedQuery && !loading && items.length > 0 && (
+        <div className="space-y-4">
+          {isRowView ? (
+            <VirtualizedTrackList
+              items={items}
+              activeTrackId={currentTrack?.id}
+              isPlaying={isPlaying}
+              unavailableIds={unavailableIds}
+              onPlay={handlePlayRow}
+              onPlayNext={playNextInQueue}
+              onEnqueue={enqueue}
+            />
+          ) : (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
+              {items.map((item) => (
+                <TrackCard
+                  key={item.id}
+                  item={item}
+                  isActive={currentTrack?.id === item.id}
+                  onSelect={handleCardSelect}
+                />
+              ))}
+            </div>
+          )}
+
+          {cursor && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#141414] hover:bg-white/10 disabled:opacity-60 px-5 py-2 text-xs font-semibold text-zinc-200 transition-colors cursor-pointer"
+              >
+                {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1ed760]" />}
+                <span>{loadingMore ? 'Loading more...' : `Load more (${items.length} loaded)`}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

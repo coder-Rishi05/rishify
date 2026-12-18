@@ -126,6 +126,7 @@ class AudioEngine {
 
   private loadGeneration = 0;
   private recoveryAttempts = 0;
+  private lastRecoveryAt = -1;
   private recovering = false;
   private failedChainCount = 0;
 
@@ -257,6 +258,11 @@ class AudioEngine {
         this.buffered = 0;
       }
 
+      if (this.recoveryAttempts > 0 && this.lastRecoveryAt >= 0 && this.currentTime >= this.lastRecoveryAt + 10) {
+        this.recoveryAttempts = 0;
+        this.lastRecoveryAt = -1;
+      }
+
       this.checkPreloadAndCrossfade();
       this.emit();
 
@@ -310,7 +316,9 @@ class AudioEngine {
       this.clearStallTimer();
       if (!el.paused && this.status === 'loading') {
         this.status = 'playing';
-        this.recoveryAttempts = 0;
+        if (this.lastRecoveryAt < 0) {
+          this.recoveryAttempts = 0;
+        }
         this.failedChainCount = 0;
         this.startRafLoop();
         this.emit();
@@ -321,7 +329,9 @@ class AudioEngine {
       if (deck !== this.activeDeck) return;
       this.clearStallTimer();
       this.status = 'playing';
-      this.recoveryAttempts = 0;
+      if (this.lastRecoveryAt < 0) {
+        this.recoveryAttempts = 0;
+      }
       this.failedChainCount = 0;
       this.startRafLoop();
       this.emit();
@@ -633,6 +643,7 @@ class AudioEngine {
     this.duration = track.duration || 0;
     this.buffered = 0;
     this.recoveryAttempts = 0;
+    this.lastRecoveryAt = -1;
     this.recovering = false;
     this.crossfadingForIndex = null;
     this.activeClient = null;
@@ -753,7 +764,9 @@ class AudioEngine {
       await el.play();
       if (gen !== this.loadGeneration) return;
       this.status = 'playing';
-      this.recoveryAttempts = 0;
+      if (this.lastRecoveryAt < 0) {
+        this.recoveryAttempts = 0;
+      }
       this.failedChainCount = 0;
       this.startRafLoop();
       this.emit();
@@ -771,6 +784,7 @@ class AudioEngine {
     const gen = this.loadGeneration;
     const el = this.getActiveElement();
     const resumeAt = Math.max(0, (el.currentTime || this.currentTime || 0) - 1);
+    this.lastRecoveryAt = resumeAt;
 
     this.recoveryAttempts += 1;
     if (this.recoveryAttempts > MAX_RECOVERY_ATTEMPTS) {

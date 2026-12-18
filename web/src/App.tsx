@@ -26,6 +26,7 @@ function AuthenticatedDeck() {
         <div className="flex-1 flex flex-col min-w-0">
           <TopBar />
           <main
+            id="main-scroll"
             className={`flex-1 overflow-y-auto p-4 lg:p-8 ${
               hasQueue ? 'pb-40 lg:pb-28' : 'pb-24 lg:pb-8'
             }`}
