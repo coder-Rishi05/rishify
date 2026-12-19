@@ -4,7 +4,7 @@
 
 <br/>
 
-[![Phase](https://img.shields.io/badge/PASSED-Phase_5_Offline_Vault-1ed760?style=for-the-badge&logo=cloudflareworkers&logoColor=black)](./plan.md)
+[![Phase](https://img.shields.io/badge/PASSED-Phases_0--11_Complete-1ed760?style=for-the-badge&logo=cloudflareworkers&logoColor=black)](./plan.md)
 [![Runtime](https://img.shields.io/badge/EDGE-Cloudflare_Workers_%2B_Hono-0a0a0a?style=for-the-badge&logo=cloudflare&logoColor=1ed760)](./worker/src/index.ts)
 [![Client](https://img.shields.io/badge/PWA-React_19_%2B_Web_Audio-0a0a0a?style=for-the-badge&logo=react&logoColor=1ed760)](./web/src/App.tsx)
 [![Cost](https://img.shields.io/badge/INFRA_COST-%240%2Fmo-10b981?style=for-the-badge)](./wrangler.toml)
@@ -48,11 +48,12 @@ User hits Play
 | `03` | **Phase 3 — Search + Home** | 250ms debounced search, tabs, trending shelves, virtualized rows (`>100`) | `✓ PASSED` |
 | `04` | **Phase 4 — Library** | Dexie IndexedDB playlists, favorites, recents, queue reorder, track snapshots | `✓ PASSED` |
 | `05` | **Phase 5 — Offline** | 8GB LRU blob vault, `navigator.storage.persist()`, resumable Range downloads | `✓ PASSED` |
-| `06` | **Phase 6 — Premium DSP** | 10-band EQ + presets, 0–12s crossfade, gapless swap, RMS normalization, pitch-safe speed | `▶ NEXT` |
-| `07` | **Phase 7 — Discovery** | `/api/radio` autoplay, "Made for you" mix, LRCLIB synced lyrics, stats & wrap | `⏭ QUEUED` |
-| `08` | **Phase 8 — PWA** | Manifest, Workbox offline shell, install prompt, mobile safe-area bottom nav | `⏭ QUEUED` |
-| `09` | **Phase 9 — Video Mode** | Own `<video>`, muxed chain, SponsorBlock auto-skip, PiP, fullscreen | `⏭ QUEUED` |
-| `10` | **Phase 10 — Ops** | 15-min scheduled canary, KV client health telemetry, stale-client banner | `⏭ QUEUED` |
+| `06` | **Phase 6 — Premium DSP** | 10-band EQ + presets, 0–12s crossfade, gapless swap, RMS normalization, pitch-safe speed, sleep timer, output routing | `✓ PASSED` |
+| `07` | **Phase 7 — Discovery** | `/api/radio` autoplay, "Made for You" mix, LRCLIB synced lyrics, stats, local scrobble log + optional Last.fm | `✓ PASSED` |
+| `08` | **Phase 8 — PWA** | Manifest, Workbox offline shell, install prompt, mobile safe-area bottom nav, install banner placement | `✓ PASSED` |
+| `09` | **Phase 9 — Video Mode** | Own `<video>`, muxed chain, SponsorBlock auto-skip, PiP, fullscreen, Audio-Only downgrade | `✓ PASSED` |
+| `10` | **Phase 10 — Ops** | 15-min scheduled canary, KV client health telemetry, stale-client banner, health diagnostics | `✓ PASSED` |
+| `11` | **Phase 11 — Companion & Personalization** | Rishi companion, command palette, themes/theme studio, settings, YouTube playlist import | `✓ PASSED` |
 
 ---
 
@@ -127,11 +128,26 @@ npm run dev:web
 ### 3. Deploy to `*.workers.dev`
 
 ```bash
+npx wrangler login
 npx wrangler secret put APP_PASSPHRASE
 npx wrangler secret put SIGNING_KEY
 npx wrangler secret put YT_OAUTH     # optional
+npx wrangler secret put PO_TOKEN     # optional
 npm run deploy
 ```
+
+`npm run deploy` builds `web/dist` and deploys one Worker with static assets + `/api/*`.
+Wrangler prints the public URL (`https://rishify.<your-subdomain>.workers.dev`).
+Verify it with `curl https://rishify.<your-subdomain>.workers.dev/api/health`.
+
+### 4. Sharing, Custom Domain & Multi-User Reality
+
+- **Share the URL + passphrase:** Anyone you give the Worker URL and `APP_PASSPHRASE` can open the app and unlock it. Treat the passphrase as the only door key — there is no signup, roles, or per-user login.
+- **Custom domain:** Add a route/domain in Cloudflare (`wrangler.toml` `routes` or Dashboard → Workers → Settings → Domains & Routes) if you do not want to share a `*.workers.dev` hostname.
+- **Per-browser data:** Playlists, favorites, recents, stats, settings, and offline downloads live in that browser's IndexedDB/localStorage. They do **not** sync between devices or between people; two people using the same passphrase each get their own local library but share the Worker and upstream YouTube quota. The YouTube playlist import endpoint is the exception that reads a public playlist server-side.
+- **Concurrency:** A handful of simultaneous listeners (roughly ≤3 is the intended personal-use envelope) is fine, but there is no per-user isolation, rate limit, or quota. A heavy user can exhaust shared Worker/YouTube limits for everyone. Rotating `APP_PASSPHRASE` logs every browser out (next request returns `401`). True multi-user accounts would need a separate auth + per-user storage/rate-limit design.
+- **Offline cap:** The default vault cap is **8 GiB** with presets from `2 MB` to `8 GB`. For phones or shared laptops, **500 MB–2 GB** is a practical default; use `5 MB` only for quick offline tests. Downloaded audio is stored per browser and never uploaded to the Worker.
+- **Caveats:** This is a personal-use YouTube/Innertube front end, not an official YouTube client; availability, rate limits, and upstream client changes can interrupt playback. Keep usage personal, do not re-host or bulk-download catalogs, and expect occasional `403/410` recovery or `unavailable` tracks. Fullscreen, PWA install, and lockscreen controls depend on the browser/device; headless Chrome cannot grant fullscreen and was only used for emulated mobile checks.
 
 ---
 

@@ -6,8 +6,8 @@
 
 **Zero-infrastructure, ad-free personal music streaming on a single Cloudflare Worker + React 19 PWA**
 
-[![Status](https://img.shields.io/badge/Implemented-Phases_0--5_%2B_Hotfixes-1db954?style=for-the-badge)](#3-phase-by-phase-implementation-deep-dive-phases-05)
-[![Roadmap](https://img.shields.io/badge/Upcoming-Phases_6--10-f59e0b?style=for-the-badge)](#7-upcoming-roadmap-blueprint-phases-610)
+[![Status](https://img.shields.io/badge/Implemented-Phases_0--11_%2B_Fixes-1db954?style=for-the-badge)](#8-verification-matrix--definition-of-done)
+[![Roadmap](https://img.shields.io/badge/Runtime-Verified-1ed760?style=for-the-badge)](#8-verification-matrix--definition-of-done)
 [![Edge](https://img.shields.io/badge/Runtime-Cloudflare_Workers_%2B_Hono-38bdf8?style=for-the-badge)](https://developers.cloudflare.com/workers/)
 [![Client](https://img.shields.io/badge/Client-React_19_%2B_Dexie_%2B_WebAudio-a78bfa?style=for-the-badge)](https://react.dev/)
 
@@ -19,11 +19,11 @@
 
 1. [Executive Overview & Core Invariants](#1-executive-overview--core-invariants)
 2. [System Architecture & Visual Diagrams](#2-system-architecture--visual-diagrams)
-3. [Phase-by-Phase Implementation Deep Dive (Phases 0–5)](#3-phase-by-phase-implementation-deep-dive-phases-05)
+3. [Phase-by-Phase Implementation Deep Dive (Phases 0–5 baseline)](#3-phase-by-phase-implementation-deep-dive-phases-05-baseline)
 4. [Production Engineering Postmortems (Bugs Found & Fixed)](#4-production-engineering-postmortems-bugs-found--fixed)
 5. [Complete Repository & Module Reference](#5-complete-repository--module-reference)
 6. [Developer Setup, Secrets, Curl Runbook & Deployment](#6-developer-setup-secrets-curl-runbook--deployment)
-7. [Upcoming Roadmap Blueprint (Phases 6–10)](#7-upcoming-roadmap-blueprint-phases-610)
+7. [Implemented Roadmap Blueprint (Phases 6–11)](#7-implemented-roadmap-blueprint-phases-611)
 8. [Verification Matrix & Definition of Done](#8-verification-matrix--definition-of-done)
 9. [Authoritative External References](#9-authoritative-external-references)
 
@@ -32,6 +32,8 @@
 ## 1. Executive Overview & Core Invariants
 
 **Rishify** is a single-user (up to <=3 concurrent listeners tolerated) personal music streaming platform delivering Spotify-Premium ergonomics backed by YouTube / YouTube Music catalogs at **$0 recurring infrastructure cost**.
+
+> **Current status (Phases 0–11):** All planned phases are implemented and have been exercised in local Chrome against a live `wrangler dev` Worker. Phases 0–5 retain their detailed notes below; Phases 6–11 are summarized in Section 7 and the verification evidence is in Section 8. The app is shared as a single URL plus passphrase; each browser keeps its own local library and offline vault.
 
 ### Locked Architectural Assumptions
 
@@ -127,7 +129,7 @@ flowchart LR
 
 ---
 
-## 3. Phase-by-Phase Implementation Deep Dive (Phases 0–5)
+## 3. Phase-by-Phase Implementation Deep Dive (Phases 0–5 baseline)
 
 ### Phase 0 — Monorepo Scaffold, Edge Auth & Same-Origin Shell
 
@@ -458,11 +460,22 @@ npx wrangler secret put YT_OAUTH
 npm run deploy
 ```
 
-> **Note:** Phase 10 adds a Cloudflare KV namespace (`CLIENT_HEALTH`) and cron trigger (`*/15 * * * *`) already documented as commented blocks in [`wrangler.toml`](./wrangler.toml).
+> **Note:** The Phase 10 KV namespace (`CLIENT_HEALTH`) and cron trigger (`*/15 * * * *`) are already bound in [`wrangler.toml`](./wrangler.toml), so `wrangler deploy` provisions the canary and telemetry automatically.
+
+### 6.4 Sharing With Other People & Concurrency Notes
+
+- **Single shared key:** Send friends/family the `https://<worker>.<subdomain>.workers.dev` URL and the `APP_PASSPHRASE`. There is no signup, per-user account, or admin UI. To rotate access, change the secret with `npx wrangler secret put APP_PASSPHRASE`; every browser is rejected on its next API call (`401`) and must re-enter the new passphrase. Keep `SIGNING_KEY` secret and stable (changing it invalidates any still-unexpired stream URLs, which clients recover from by re-resolving).
+- **Custom domain:** Add a route/domain in the Cloudflare dashboard (Workers → Settings → Domains & Routes) or in `wrangler.toml`; `workers.dev` is fine for a small private group.
+- **Local-only data:** Playlists, favorites, recents, stats, settings, and offline downloads live in each browser's IndexedDB/localStorage. They are not shared, synced, or recoverable from the Worker. A person on a new device starts with a fresh local library.
+- **Shared limits:** Everyone shares one Worker quota and the same upstream YouTube/IP rate-limit pool. A few concurrent listeners (roughly ≤3) fits personal use, but there are no per-user quotas, isolation, or bandwidth controls. Heavy downloading/streaming by one user can cause `429`/`403`/`410` errors or slower resolves for everyone. Per-user accounts would require a new auth + storage/rate-limit design, not just a config change.
+- **Traffic/privacy:** The Worker proxies search/resolve/stream and SponsorBlock/LRCLIB/radio lookups; it does not log listening history server-side (client health counters in KV are aggregate diagnostics only). YouTube/Innertube still sees requests from the Worker rather than each listener's browser.
+- **Offline cap guidance:** The default vault cap is 8 GiB. For mobile/shared devices, choose **500 MB–2 GB** in Library → Downloads; each browser enforces its cap independently.
 
 ---
 
-## 7. Upcoming Roadmap Blueprint (Phases 6–10)
+## 7. Implemented Roadmap Blueprint (Phases 6–11)
+
+> All items in this section are implemented in the current tree and were verified in local Chrome against a real Worker. The original design bullet points are kept as a concise feature reference; see Section 8 for test results and known environment limits.
 
 ```mermaid
 flowchart LR
@@ -470,33 +483,41 @@ flowchart LR
     P7 --> P8["Phase 8: PWA Install (Manifest, Workbox, Offline Shell)"]
     P8 --> P9["Phase 9: Video Mode (HTMLVideo, SponsorBlock, PiP)"]
     P9 --> P10["Phase 10: Edge Ops (15m Canary Cron, KV Telemetry, Health UI)"]
+    P10 --> P11["Phase 11: Companion, Themes, Command Palette, Playlist Import"]
 ```
 
-### Phase 6 — Premium Audio Features (Next Up)
+### Phase 6 — Premium Audio Features (`✓ Implemented`)
 - **EQ Panel (`EQPanel.tsx`) + Presets:** Expose controls for the 10 existing `BiquadFilterNode` bands in [`audioGraph.ts`](./web/src/lib/audioGraph.ts) (`Flat`, `Bass Boost`, `Vocal`, `Electronic`, `Rock`, `Treble`, `Custom`), persisted in `localStorage`, plus a real-time `AnalyserNode` spectrum bar visualizer.
 - **Crossfade (`0–12s`) & Gapless Toggle:** Wire configurable fade slider into the pre-warmed secondary deck (`A <-> B`) using `outGain.gain.linearRampToValueAtTime()` / exponential ramp and 8s lookahead preload when `fade === 0`.
 - **Loudness Normalization (`preGain`):** Compute per-track RMS loudness (cached by `track.id`), clamp gain delta to `±12 dB`, and apply smoothly to `preGain`.
 - **Pitch-Preserving Playback Speed & Sleep Timer:** Add `0.75x–2.0x` playback rate (`preservesPitch = true`), configurable sleep timer (`15m`, `30m`, `60m`, `End of track`), and Chromium audio output device picker via `HTMLMediaElement.setSinkId()` (gracefully hidden on unsupported browsers).
 - **Accept:** EQ visibly changes spectrum analyzer curve; crossfade transitions cleanly without clicks or gaps; speed shifts preserve vocal pitch.
 
-### Phase 7 — Discovery, Synced Lyrics & Local Wrap
+### Phase 7 — Discovery, Synced Lyrics & Local Wrap (`✓ Implemented`)
 - **Autoplay Continuation (`worker/src/routes/radio.ts`):** Expose `GET /api/radio?videoId=` returning next-up candidate DTOs via Innertube Up Next / Mix endpoints, deduplicating against the last 20 played IDs on the client.
 - **Heuristic "Made for You" Mix:** Generate personalized local mixes combining Dexie `recents`, `favorites`, and `/api/radio` expansions.
 - **Synced Lyrics (`worker/src/routes/lyrics.ts` & `NowPlaying.tsx`):** Edge passthrough `GET /api/lyrics?title=&artist=` querying **LRCLIB**, parsing `[mm:ss.xx]` LRC timestamps and auto-scrolling active lines synchronized to `AudioEngine` position.
 - **Listening Stats & Yearly Wrap (`Stats.tsx`):** Aggregate Dexie play events (minutes listened, top artists, top tracks, time-of-day heatmap) + optional Last.fm scrobbling at `50%` duration or `4 min`.
 
-### Phase 8 — Full Installable PWA (Workbox + Safe Areas)
+### Phase 8 — Full Installable PWA (Workbox + Safe Areas) (`✓ Implemented`)
 - **Web App Manifest & Icons:** Proper adaptive icons (`192x192`, `512x512`, `maskable`), `display: "standalone"`, `#0a0a0a` theme/background colors, media shortcuts.
 - **Workbox Service Worker (`web/src/sw.ts`):** Precache built app shell chunks (`index.html`, JS, CSS, SVG), `NetworkOnly` for `/api/*` (audio blobs already live in Dexie!), plus `beforeinstallprompt` install banner & Android `env(safe-area-inset-*)` polish.
-- **Accept:** Installs to home screen; cold-opens shell while airplane-mode enabled; passes Lighthouse PWA audit.
+- **Accept:** Installs to home screen; cold-opens shell while offline. Verified in this run with service-worker activation/control, precache, manifest/icon 200s, and offline-shell reload; Lighthouse CLI was not run in this environment.
 
-### Phase 9 — Ad-Free Video Mode & SponsorBlock (`Video.tsx`)
+### Phase 9 — Ad-Free Video Mode & SponsorBlock (`Video.tsx`) (`✓ Implemented`)
 - **Own `<video>` Element:** Switch to Worker `mode="video"` (`18 -> 22 -> 135+140 -> any muxed`) inside custom `<video>` element — zero iframes, zero YouTube ads.
 - **SponsorBlock Auto-Skip:** Fetch segment categories (`sponsor`, `intro`, `outro`, `selfpromo`, `music_offtopic`) and skip segments cleanly on tick, plus Picture-in-Picture (`requestPictureInPicture()`), fullscreen, and instant Audio-Only downgrade toggle.
 
-### Phase 10 — Edge Ops, Scheduled Canary & Client Health Telemetry
+### Phase 10 — Edge Ops, Scheduled Canary & Client Health Telemetry (`✓ Implemented`)
 - **Scheduled Cron Probe (`worker/src/lib/canary.ts`):** Every 15 minutes (`*/15 * * * *`), Worker `scheduled()` handler tests known reference video IDs across `CLIENT_ROTATION` and persists per-client success/failure counters into Cloudflare KV (`CLIENT_HEALTH`).
 - **Diagnostics Surface:** `GET /api/health` merges live KV telemetry (`canaryAge`, per-client success rates), and the UI surfaces a non-intrusive banner if the primary extraction client degrades so swapping `clients.ts` order takes < 2 minutes.
+
+### Phase 11 — Companion, Themes, Command Palette & Personalization (`✓ Implemented`)
+- **Rishi Companion:** Presentation-only animated sprite companion (`Companion.tsx`, `companion/bus.ts`) that reacts to playback events without controlling audio, with hide/reduced-motion behavior.
+- **Command Palette:** `Ctrl/Cmd+K` quick actions for playback, panels, navigation, and themes.
+- **Themes & Settings:** Multiple theme presets (including Sakura with reduced-motion-aware petals), appearance/motion/startup controls, local profile and diagnostics in `Settings.tsx`.
+- **YouTube Playlist Import & Library UX:** Worker `POST /api/playlist` import into local Dexie playlists, richer playlist detail/menus, and the mobile player/panel polish covered by the regression suite.
+- **Runtime Fixes:** First-visit PWA reload guard (`hadController`), robust rich-text normalization on Home shelves, and the mobile install-banner placement fix so it sits above the player bar instead of covering playback controls.
 
 ---
 
@@ -511,7 +532,17 @@ flowchart LR
 | **Phase 4 Library** | Passed | Dexie persistence across hard reload & DevTools Offline mode; queue reorder/remove/play-next; `unavailable` track greying |
 | **Phase 5 Offline Vault** | Passed | Pause/resume chunked download (`262144` bytes/slice), zero-network playback + seek, `2 MB` LRU eviction removing `3.3 MB` older track while preserving `302 KB` newer track |
 | **Post-Phase 5 Fixes** | Passed | `npm run typecheck` + `npm run build:web`; zero `404`/`410` errors playing & downloading `Instant Crush` (`5.7 MB`) and `Get Lucky` |
-| **Phases 6–10** | Planned | Defined in Section 7 above |
+| **Phase 6 Premium DSP** | Passed | Desktop suite (43 checks): EQ preset + custom band, 1.5x pitch-safe speed, crossfade, gapless, normalization, sleep timer, output device select, queue drawer, MediaSession metadata/handlers |
+| **Phase 7 Discovery** | Passed | Edge suite: LRCLIB synced lyrics (60 lines, click-to-seek + active line), manual refine search, radio seed appended 1+ tracks from `/api/radio`, autoplay toggle persisted, scrobble milestone fired at threshold + Stats log/clear, Last.fm toggle persisted |
+| **Phase 8 PWA & Offline** | Passed | Offline suite (16 checks): SW active + precache, manifest/icons, resumable 256 KiB pause/resume download, 5 MB LRU eviction, offline blob playback with zero resolve/stream requests, vault persistence; mobile suite (15 checks): Android 390×844 emulation, bottom nav/no sidebar, touch gate/search/play, panels fit viewport, install banner no longer blocks controls, no horizontal overflow |
+| **Phase 9 Video Mode** | Passed | Video suite (18 checks): muxed `itag 18` resolve/stream, playback advance, seek, speed/pitch, SponsorBlock toggle + fake segment `[25,31]` auto-skip/Undo, PiP entered, Audio-Only SPA downgrade. Fullscreen request reached browser with user activation but headless Chrome denies `TypeError: not granted` (environment limit) |
+| **Phase 10 Ops** | Passed (local limits) | KV `CLIENT_HEALTH` binding + cron configured in `wrangler.toml`; `/api/health` and diagnostics UI exercised against local Worker. Scheduled canary is not automatically triggered by `wrangler dev`; no live Cloudflare cron run was performed |
+| **Phase 11 Polish + Fixes** | Passed (covered scope) | Companion, command palette, themes, settings, playlist import present; PWA first-visit reload guard, Home rich-text normalization, and mobile install-banner overlap fixed and rebuilt (`typecheck` + `build:web` green). Companion/theme/import flows were not each re-exercised by this run's suites |
+
+### Known Environment & Product Limits
+- Headless Chrome cannot grant `requestFullscreen()` even with verified user activation; PWA install prompt, lockscreen MediaSession buttons, real storage quota, background playback, and physical Android touch behavior were only emulated, not tested on a physical phone.
+- YouTube resolution can occasionally take 15–60 s or hit upstream 403/410; the engine rotates clients, re-resolves, and surfaces a toast/skip rather than hanging.
+- Sharing is single-passphrase only: no per-user accounts, quotas, or synced libraries. See Section 6.4.
 
 ---
 

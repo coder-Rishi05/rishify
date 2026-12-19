@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, RefreshCw, X } from 'lucide-react';
 import { pwaController, type PwaSnapshot } from '../../lib/pwa';
+import { usePlayerStore } from '../../store/player';
 
 export function usePwaState(): PwaSnapshot {
   const [snap, setSnap] = useState<PwaSnapshot>(() => pwaController.getSnapshot());
@@ -14,6 +15,7 @@ export function usePwaState(): PwaSnapshot {
 
 export function InstallBanner() {
   const pwa = usePwaState();
+  const hasQueue = usePlayerStore((s) => s.queue.length > 0);
 
   if (pwa.updateReady) {
     return (
@@ -42,7 +44,11 @@ export function InstallBanner() {
     <div
       role="region"
       aria-label="Install Rishify app"
-      className="fixed inset-x-4 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] lg:inset-x-auto lg:right-4 lg:bottom-6 z-40 flex items-center justify-between gap-3 rounded-xl border border-[var(--accent)]/30 bg-[#141815]/95 backdrop-blur px-3.5 py-2.5 text-xs text-[var(--text)] shadow-2xl"
+      className={`fixed inset-x-4 z-40 flex items-center justify-between gap-3 rounded-xl border border-[var(--accent)]/30 bg-[#141815]/95 backdrop-blur px-3.5 py-2.5 text-xs text-[var(--text)] shadow-2xl lg:inset-x-auto lg:right-4 ${
+        hasQueue
+          ? 'bottom-[calc(8.75rem+env(safe-area-inset-bottom))] lg:bottom-24'
+          : 'bottom-[calc(4.25rem+env(safe-area-inset-bottom))] lg:bottom-6'
+      }`}
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <Download className="h-4 w-4 text-[var(--accent)] shrink-0" />
