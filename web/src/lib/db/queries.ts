@@ -104,6 +104,43 @@ export async function clearRecents(): Promise<void> {
   await db.recents.clear();
 }
 
+export async function recordPlayEvent(
+  track: TrackDTO,
+  listenedSec: number,
+  scrobbled: boolean,
+  playedAt = Date.now(),
+): Promise<number | undefined> {
+  const safeListened = Math.max(0, Math.round(listenedSec));
+  if (safeListened < 3 && !scrobbled) return undefined;
+
+  const snap = sanitizeSnapshot({ ...track, unavailable: false });
+  return db.playHistory.add({
+    trackId: snap.id,
+    title: snap.title,
+    artist: snap.artist,
+    artistId: snap.artistId,
+    artwork: snap.artwork,
+    duration: snap.duration || 0,
+    listenedSec: safeListened,
+    playedAt,
+    year: new Date(playedAt).getFullYear(),
+    scrobbled,
+  });
+}
+
+export async function getRecentTrackIds(limit = 20): Promise<string[]> {
+  try {
+    const items = await db.recents.orderBy('playedAt').reverse().limit(limit).toArray();
+    return items.map((r) => r.trackId);
+  } catch {
+    return [];
+  }
+}
+
+export async function clearPlayHistory(): Promise<void> {
+  await db.playHistory.clear();
+}
+
 export async function toggleFavorite(track: TrackDTO): Promise<boolean> {
   const snap = sanitizeSnapshot(track);
   const existing = await db.favorites.get(snap.id);

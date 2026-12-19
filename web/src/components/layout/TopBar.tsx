@@ -1,10 +1,38 @@
-import { Activity, ListMusic, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
+import {
+  Activity,
+  ListMusic,
+  LogOut,
+  Mic2,
+  ShieldCheck,
+  SlidersHorizontal,
+  WifiOff,
+} from 'lucide-react';
 import { usePlayerStore } from '../../store/player';
 import { useUiStore } from '../../store/ui';
 
 export function TopBar() {
-  const { health, oauthEnabled, isOnline, queueOpen, toggleQueueOpen, lock } = useUiStore();
+  const {
+    health,
+    oauthEnabled,
+    isOnline,
+    queueOpen,
+    toggleQueueOpen,
+    eqOpen,
+    toggleEqOpen,
+    nowPlayingOpen,
+    toggleNowPlayingOpen,
+    lock,
+  } = useUiStore();
   const queueLen = usePlayerStore((s) => s.queue.length);
+  const eqPreset = usePlayerStore((s) => s.eqPreset);
+  const fadeSeconds = usePlayerStore((s) => s.fadeSeconds);
+  const playbackRate = usePlayerStore((s) => s.playbackRate);
+  const sleepTimerMode = usePlayerStore((s) => s.sleepTimerMode);
+  const hasAudioFx =
+    eqPreset !== 'Flat' ||
+    fadeSeconds > 0 ||
+    Math.abs(playbackRate - 1) > 0.01 ||
+    sleepTimerMode !== 'off';
 
   return (
     <header className="h-14 shrink-0 border-b border-white/10 bg-[#0a0a0a]/90 backdrop-blur px-4 lg:px-6 flex items-center justify-between gap-4">
@@ -46,6 +74,36 @@ export function TopBar() {
             <span>OAuth</span>
           </div>
         )}
+
+        <button
+          type="button"
+          onClick={toggleNowPlayingOpen}
+          aria-label="Open now playing and lyrics"
+          aria-expanded={nowPlayingOpen}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+            nowPlayingOpen
+              ? 'border-[#1ed760]/40 bg-[#1ed760]/15 text-[#1ed760]'
+              : 'border-white/10 bg-[#141414] hover:bg-white/10 text-zinc-300'
+          }`}
+        >
+          <Mic2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Lyrics</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleEqOpen}
+          aria-label="Open audio studio"
+          aria-expanded={eqOpen}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+            eqOpen || hasAudioFx
+              ? 'border-[#1ed760]/40 bg-[#1ed760]/15 text-[#1ed760]'
+              : 'border-white/10 bg-[#141414] hover:bg-white/10 text-zinc-300'
+          }`}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Audio FX</span>
+        </button>
 
         <button
           type="button"

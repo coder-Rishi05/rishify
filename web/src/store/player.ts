@@ -23,9 +23,19 @@ interface PlayerStore extends EngineSnapshot {
   setRepeat: (mode: RepeatMode) => void;
   cycleRepeat: () => void;
   toggleShuffle: () => void;
-  setEQGains: (gains: number[]) => void;
+  setEQPreset: (name: string, gains: number[]) => void;
+  setEQGains: (gains: number[], presetName?: string) => void;
+  resetEQ: () => void;
   setFadeSeconds: (seconds: number) => void;
+  setGapless: (enabled: boolean) => void;
+  setNormalization: (enabled: boolean) => void;
   setPlaybackRate: (rate: number) => void;
+  startSleepTimer: (minutes: number) => void;
+  setSleepEndOfTrack: () => void;
+  clearSleepTimer: () => void;
+  setOutputDevice: (deviceId: string) => Promise<boolean>;
+  setAutoplayRadio: (enabled: boolean) => void;
+  playRadio: (seedTrack: TrackDTO) => Promise<void>;
   clearError: () => void;
 }
 
@@ -51,9 +61,19 @@ export const usePlayerStore = create<PlayerStore>(() => ({
   setRepeat: (mode) => audioEngine.setRepeat(mode),
   cycleRepeat: () => audioEngine.cycleRepeat(),
   toggleShuffle: () => audioEngine.toggleShuffle(),
-  setEQGains: (gains) => audioEngine.setEQGains(gains),
+  setEQPreset: (name, gains) => audioEngine.setEQPreset(name, gains),
+  setEQGains: (gains, presetName) => audioEngine.setEQGains(gains, presetName),
+  resetEQ: () => audioEngine.resetEQ(),
   setFadeSeconds: (seconds) => audioEngine.setFadeSeconds(seconds),
+  setGapless: (enabled) => audioEngine.setGapless(enabled),
+  setNormalization: (enabled) => audioEngine.setNormalization(enabled),
   setPlaybackRate: (rate) => audioEngine.setPlaybackRate(rate),
+  startSleepTimer: (minutes) => audioEngine.startSleepTimer(minutes),
+  setSleepEndOfTrack: () => audioEngine.setSleepEndOfTrack(),
+  clearSleepTimer: () => audioEngine.clearSleepTimer(),
+  setOutputDevice: (deviceId) => audioEngine.setOutputDevice(deviceId),
+  setAutoplayRadio: (enabled) => audioEngine.setAutoplayRadio(enabled),
+  playRadio: (seedTrack) => audioEngine.playRadio(seedTrack),
   clearError: () => audioEngine.clearError(),
 }));
 

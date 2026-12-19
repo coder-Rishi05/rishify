@@ -16,6 +16,8 @@ interface UiState {
   oauthEnabled: boolean;
   isOnline: boolean;
   queueOpen: boolean;
+  eqOpen: boolean;
+  nowPlayingOpen: boolean;
   health: HealthResponse | null;
   initAuth: () => Promise<void>;
   unlock: (passphrase: string) => Promise<boolean>;
@@ -24,6 +26,10 @@ interface UiState {
   setOnline: (online: boolean) => void;
   setQueueOpen: (open: boolean) => void;
   toggleQueueOpen: () => void;
+  setEqOpen: (open: boolean) => void;
+  toggleEqOpen: () => void;
+  setNowPlayingOpen: (open: boolean) => void;
+  toggleNowPlayingOpen: () => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -32,6 +38,8 @@ export const useUiStore = create<UiState>((set) => ({
   oauthEnabled: false,
   isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
   queueOpen: false,
+  eqOpen: false,
+  nowPlayingOpen: false,
   health: null,
 
   initAuth: async () => {
@@ -103,6 +111,49 @@ export const useUiStore = create<UiState>((set) => ({
   },
 
   setOnline: (online: boolean) => set({ isOnline: online }),
-  setQueueOpen: (open: boolean) => set({ queueOpen: open }),
-  toggleQueueOpen: () => set((s) => ({ queueOpen: !s.queueOpen })),
+  setQueueOpen: (open: boolean) =>
+    set((s) => ({
+      queueOpen: open,
+      eqOpen: open ? false : s.eqOpen,
+      nowPlayingOpen: open ? false : s.nowPlayingOpen,
+    })),
+  toggleQueueOpen: () =>
+    set((s) => {
+      const next = !s.queueOpen;
+      return {
+        queueOpen: next,
+        eqOpen: next ? false : s.eqOpen,
+        nowPlayingOpen: next ? false : s.nowPlayingOpen,
+      };
+    }),
+  setEqOpen: (open: boolean) =>
+    set((s) => ({
+      eqOpen: open,
+      queueOpen: open ? false : s.queueOpen,
+      nowPlayingOpen: open ? false : s.nowPlayingOpen,
+    })),
+  toggleEqOpen: () =>
+    set((s) => {
+      const next = !s.eqOpen;
+      return {
+        eqOpen: next,
+        queueOpen: next ? false : s.queueOpen,
+        nowPlayingOpen: next ? false : s.nowPlayingOpen,
+      };
+    }),
+  setNowPlayingOpen: (open: boolean) =>
+    set((s) => ({
+      nowPlayingOpen: open,
+      queueOpen: open ? false : s.queueOpen,
+      eqOpen: open ? false : s.eqOpen,
+    })),
+  toggleNowPlayingOpen: () =>
+    set((s) => {
+      const next = !s.nowPlayingOpen;
+      return {
+        nowPlayingOpen: next,
+        queueOpen: next ? false : s.queueOpen,
+        eqOpen: next ? false : s.eqOpen,
+      };
+    }),
 }));

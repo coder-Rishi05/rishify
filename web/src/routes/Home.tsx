@@ -1,8 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Play, Radio, Shield, Sparkles } from 'lucide-react';
+import { AlertTriangle, ListPlus, Play, Radio, RefreshCw, Shield, Sparkles } from 'lucide-react';
+import { TrackArtwork } from '../components/track/TrackArtwork';
 import { TrackCard } from '../components/track/TrackCard';
 import { api } from '../lib/api';
+import { addTrackToPlaylist, createPlaylist } from '../lib/db/queries';
+import { buildMadeForYouMixes, type MadeForYouMix } from '../lib/discovery';
 import { usePlayerStore } from '../store/player';
 import { useUiStore } from '../store/ui';
 import type { TrackDTO, TrackKind } from '../types/track';
@@ -114,7 +117,47 @@ export function Home() {
   const [loadingShelves, setLoadingShelves] = useState<boolean>(
     () => HOME_SHELVES.some((cfg) => !shelfCache.has(cfg.id)),
   );
+  const [mixes, setMixes] = useState<MadeForYouMix[]>([]);
+  const [mixesLoading, setMixesLoading] = useState(true);
+  const [savedMixId, setSavedMixId] = useState<string | null>(null);
   const [customId, setCustomId] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    buildMadeForYouMixes()
+      .then((res) => {
+        if (active) {
+          setMixes(res);
+          setMixesLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) setMixesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refreshMixes = async () => {
+    setMixesLoading(true);
+    try {
+      const res = await buildMadeForYouMixes(true);
+      setMixes(res);
+    } finally {
+      setMixesLoading(false);
+    }
+  };
+
+  const handleSaveMix = async (mix: MadeForYouMix) => {
+    if (mix.tracks.length === 0) return;
+    const plId = await createPlaylist(mix.title, mix.subtitle);
+    for (const t of mix.tracks) {
+      await addTrackToPlaylist(plId, t);
+    }
+    setSavedMixId(mix.id);
+    window.setTimeout(() => setSavedMixId(null), 2500);
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -201,6 +244,87 @@ export function Home() {
           </button>
         </div>
       </section>
+
+      {/* Made for You Heuristic Mixes (Favorites x Recents x Radio) */}
+      {(mixesLoading || mixes.length > 0) && (
+        <section className="space-y-4">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-white">Made for You</h2>
+              <p className="text-xs text-zinc-400">
+                Personalized heuristic mixes blending your Favorites, Recents &amp; Radio discovery
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void refreshMixes()}
+              disabled={mixesLoading}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-[#1ed760] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${mixesLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          {mixesLoading && mixes.length === 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[0, 1].map((i) => (
+                <div key={i} className="rounded-2xl border border-white/10 bg-[#141414] p-5 h-32 animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {mixes.map((mix) => (
+                <div
+                  key={mix.id}
+                  className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#161a18] via-[#141414] to-[#0e0e10] p-5 flex items-center gap-4 hover:border-[#1ed760]/40 transition-colors"
+                >
+                  <div className="grid grid-cols-2 gap-0.5 h-20 w-20 rounded-xl overflow-hidden bg-zinc-900 border border-white/10 shrink-0">
+                    {mix.tracks.slice(0, 4).map((t) => (
+                      <div key={t.id} className="h-full w-full overflow-hidden bg-zinc-900">
+                        <TrackArtwork
+                          src={t.artwork}
+                          alt={t.title}
+                          iconClassName="h-3.5 w-3.5 text-zinc-600"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-[#1ed760]/15 border border-[#1ed760]/30 px-2 py-0.5 text-[10px] font-semibold text-[#1ed760]">
+                        {mix.badge}
+                      </span>
+                      <span className="text-[11px] text-zinc-500 truncate">{mix.reason}</span>
+                    </div>
+                    <h3 className="text-sm font-bold text-white truncate">{mix.title}</h3>
+                    <p className="text-xs text-zinc-400 line-clamp-1">{mix.subtitle}</p>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void playQueue(mix.tracks, 0)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#1ed760] hover:bg-[#3be477] text-black text-xs font-semibold px-3.5 py-1.5 cursor-pointer"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        <span>Play Mix ({mix.tracks.length})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveMix(mix)}
+                        className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-zinc-300 px-3 py-1.5 cursor-pointer"
+                      >
+                        <ListPlus className="h-3.5 w-3.5" />
+                        <span>{savedMixId === mix.id ? 'Saved!' : 'Save'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Trending Shelves */}
       {HOME_SHELVES.map((cfg) => {

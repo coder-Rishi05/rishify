@@ -33,6 +33,30 @@ export interface SuggestResponse {
   items: string[];
 }
 
+export interface RadioResponse {
+  seedId: string;
+  items: TrackDTO[];
+}
+
+export interface SyncedLyricLine {
+  time: number;
+  text: string;
+}
+
+export interface LyricsResponse {
+  found: boolean;
+  id?: number;
+  trackName?: string;
+  artistName?: string;
+  albumName?: string;
+  duration?: number;
+  instrumental?: boolean;
+  syncedLyrics: string | null;
+  plainLyrics: string | null;
+  synced: SyncedLyricLine[];
+  source: 'lrclib';
+}
+
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code?: string;
@@ -119,5 +143,29 @@ export const api = {
   suggest: (q: string, signal?: AbortSignal) => {
     const qs = new URLSearchParams({ q });
     return request<SuggestResponse>(`/api/suggest?${qs.toString()}`, { signal }, true);
+  },
+  radio: (
+    videoId: string,
+    options?: { exclude?: string[]; limit?: number },
+    signal?: AbortSignal,
+  ) => {
+    const qs = new URLSearchParams({ videoId });
+    if (options?.exclude && options.exclude.length > 0) {
+      qs.set('exclude', options.exclude.join(','));
+    }
+    if (options?.limit) {
+      qs.set('limit', String(options.limit));
+    }
+    return request<RadioResponse>(`/api/radio?${qs.toString()}`, { signal }, true);
+  },
+  lyrics: (
+    params: { title: string; artist: string; album?: string; duration?: number },
+    signal?: AbortSignal,
+  ) => {
+    const qs = new URLSearchParams({ title: params.title });
+    if (params.artist) qs.set('artist', params.artist);
+    if (params.album) qs.set('album', params.album);
+    if (params.duration && params.duration > 0) qs.set('duration', String(Math.round(params.duration)));
+    return request<LyricsResponse>(`/api/lyrics?${qs.toString()}`, { signal }, true);
   },
 };

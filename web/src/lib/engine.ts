@@ -1,14 +1,30 @@
 import type { EngineStatus, RepeatMode, TrackDTO } from '../types/track';
 import { api, ApiError } from './api';
-import { AudioGraph, EQ_FREQUENCIES, type DeckId } from './audioGraph';
+import { AudioGraph, EQ_FREQUENCIES, EQ_PRESETS, type DeckId } from './audioGraph';
 import {
   getOfflineBlob,
+  getRecentTrackIds,
   getUnavailableMap,
   markTrackUnavailable,
+  recordPlayEvent,
   recordRecentPlay,
   touchOfflineAccess,
 } from './db/queries';
+import { db } from './db/schema';
 import { clamp } from './format';
+import {
+  dispatchScrobble,
+  getScrobbleLog,
+  getScrobbleThresholdSec,
+  sendLastFmNowPlaying,
+  type ScrobbleLogEntry,
+} from './lastfm';
+import {
+  analyzeBlobNormalization,
+  computeGainFromRmsLinear,
+  getCachedNorm,
+  saveCachedNorm,
+} from './rmsCache';
 
 class OfflineNotCachedError extends Error {
   constructor() {
@@ -18,15 +34,26 @@ class OfflineNotCachedError extends Error {
 }
 
 const PREFS_KEY = 'rishify_player_prefs_v1';
+const RECENT20_KEY = 'rishify_recent20_v1';
 const MAX_RECOVERY_ATTEMPTS = 3;
 const STALL_TIMEOUT_MS = 2500;
+const GAPLESS_PRELOAD_SEC = 8;
+const RADIO_SEED_WINDOW_SEC = 18;
+const RADIO_HISTORY_LIMIT = 20;
+
+export type SleepTimerMode = 'off' | 'duration' | 'end-of-track';
 
 export interface PlayerPrefs {
   volume: number;
   muted: boolean;
+  eqPreset: string;
   eqGains: number[];
   fadeSeconds: number;
+  gapless: boolean;
+  normalization: boolean;
   playbackRate: number;
+  sinkId: string;
+  autoplayRadio: boolean;
 }
 
 export interface EngineSnapshot {
@@ -42,9 +69,27 @@ export interface EngineSnapshot {
   unavailableIds: Record<string, boolean>;
   volume: number;
   muted: boolean;
+  eqPreset: string;
   eqGains: number[];
   fadeSeconds: number;
+  gapless: boolean;
+  normalization: boolean;
+  normGainDb: number;
+  normMeasuredRmsDb: number | null;
   playbackRate: number;
+  sleepTimerMode: SleepTimerMode;
+  sleepTimerEndsAt: number | null;
+  sleepRemainingSec: number | null;
+  sinkId: string;
+  sinkSupported: boolean;
+  isCrossfading: boolean;
+  autoplayRadio: boolean;
+  radioSeeding: boolean;
+  recent20Ids: string[];
+  sessionListenedSec: number;
+  sessionThresholdSec: number;
+  sessionScrobbled: boolean;
+  lastScrobble: ScrobbleLogEntry | null;
   errorToast: string | null;
   activeClient: string | null;
   activeItag: number | null;
@@ -53,35 +98,86 @@ export interface EngineSnapshot {
 
 type Listener = (snapshot: EngineSnapshot) => void;
 
+function arraysMatchRounded(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (Math.abs((a[i] ?? 0) - (b[i] ?? 0)) > 0.05) return false;
+  }
+  return true;
+}
+
+function inferPresetName(gains: number[], requested?: string): string {
+  if (requested) {
+    const exact = EQ_PRESETS.find((p) => p.name === requested && arraysMatchRounded(p.gains, gains));
+    if (exact) return exact.name;
+  }
+  const matched = EQ_PRESETS.find((p) => arraysMatchRounded(p.gains, gains));
+  return matched ? matched.name : 'Custom';
+}
+
 function loadPrefs(): PlayerPrefs {
   const fallback: PlayerPrefs = {
     volume: 0.85,
     muted: false,
+    eqPreset: 'Flat',
     eqGains: new Array(EQ_FREQUENCIES.length).fill(0),
     fadeSeconds: 0,
+    gapless: true,
+    normalization: true,
     playbackRate: 1,
+    sinkId: 'default',
+    autoplayRadio: true,
   };
 
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<PlayerPrefs>;
+    const eqGains =
+      Array.isArray(parsed.eqGains) && parsed.eqGains.length === EQ_FREQUENCIES.length
+        ? parsed.eqGains.map((v) => clamp(Number(v) || 0, -12, 12))
+        : fallback.eqGains;
     return {
       volume: typeof parsed.volume === 'number' ? clamp(parsed.volume, 0, 1) : fallback.volume,
       muted: typeof parsed.muted === 'boolean' ? parsed.muted : fallback.muted,
-      eqGains:
-        Array.isArray(parsed.eqGains) && parsed.eqGains.length === EQ_FREQUENCIES.length
-          ? parsed.eqGains.map((v) => clamp(Number(v) || 0, -12, 12))
-          : fallback.eqGains,
+      eqPreset: inferPresetName(eqGains, typeof parsed.eqPreset === 'string' ? parsed.eqPreset : undefined),
+      eqGains,
       fadeSeconds:
         typeof parsed.fadeSeconds === 'number' ? clamp(parsed.fadeSeconds, 0, 12) : fallback.fadeSeconds,
+      gapless: typeof parsed.gapless === 'boolean' ? parsed.gapless : fallback.gapless,
+      normalization:
+        typeof parsed.normalization === 'boolean' ? parsed.normalization : fallback.normalization,
       playbackRate:
         typeof parsed.playbackRate === 'number'
           ? clamp(parsed.playbackRate, 0.5, 2)
           : fallback.playbackRate,
+      sinkId: typeof parsed.sinkId === 'string' && parsed.sinkId.length > 0 ? parsed.sinkId : 'default',
+      autoplayRadio:
+        typeof parsed.autoplayRadio === 'boolean' ? parsed.autoplayRadio : fallback.autoplayRadio,
     };
   } catch {
     return fallback;
+  }
+}
+
+function loadRecent20(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT20_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(0, RADIO_HISTORY_LIMIT)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent20(ids: string[]): void {
+  try {
+    localStorage.setItem(RECENT20_KEY, JSON.stringify(ids.slice(0, RADIO_HISTORY_LIMIT)));
+  } catch {
+    // ignore storage quota failures
   }
 }
 
@@ -93,11 +189,22 @@ function savePrefs(prefs: PlayerPrefs): void {
   }
 }
 
+function applyPitchPreserve(el: HTMLAudioElement, rate: number): void {
+  el.playbackRate = rate;
+  el.preservesPitch = true;
+  const legacy = el as HTMLAudioElement & {
+    mozPreservesPitch?: boolean;
+    webkitPreservesPitch?: boolean;
+  };
+  legacy.mozPreservesPitch = true;
+  legacy.webkitPreservesPitch = true;
+}
+
 function createAudioElement(): HTMLAudioElement {
   const el = document.createElement('audio');
   el.crossOrigin = 'anonymous';
   el.preload = 'auto';
-  el.preservesPitch = true;
+  applyPitchPreserve(el, 1);
   return el;
 }
 
@@ -115,12 +222,15 @@ class AudioEngine {
     A: createAudioElement(),
     B: createAudioElement(),
   };
+  private readonly sinkSupported = AudioGraph.isSinkSelectionSupported();
 
   private activeDeck: DeckId = 'A';
   private listeners = new Set<Listener>();
   private rafId: number | null = null;
   private stallTimer: number | null = null;
   private toastTimer: number | null = null;
+  private crossfadeCleanupTimer: number | null = null;
+  private sleepIntervalId: number | null = null;
 
   private queue: TrackDTO[] = [];
   private currentIndex = -1;
@@ -132,6 +242,16 @@ class AudioEngine {
   private repeat: RepeatMode = 'off';
   private unavailableIds: Record<string, boolean> = {};
   private prefs: PlayerPrefs = loadPrefs();
+
+  private normGainDb = 0;
+  private normMeasuredRmsDb: number | null = null;
+  private rmsAccumSq = 0;
+  private rmsAccumSamples = 0;
+  private lastRmsSampleAt = 0;
+
+  private sleepTimerMode: SleepTimerMode = 'off';
+  private sleepTimerEndsAt: number | null = null;
+  private sleepRemainingSec: number | null = null;
 
   private errorToast: string | null = null;
   private activeClient: string | null = null;
@@ -146,9 +266,35 @@ class AudioEngine {
   private failedChainCount = 0;
   private deckObjectUrls: Partial<Record<DeckId, string>> = {};
 
-  private preloadedNext: { index: number; trackId: string; streamUrl: string; client?: string; itag?: number; bitrate?: number; duration?: number } | null = null;
+  private preloadedNext: {
+    index: number;
+    trackId: string;
+    streamUrl: string;
+    client?: string;
+    itag?: number;
+    bitrate?: number;
+    duration?: number;
+  } | null = null;
   private preloadingIndex: number | null = null;
   private crossfadingForIndex: number | null = null;
+  private isCrossfading = false;
+
+  private recent20Ids: string[] = typeof window !== 'undefined' ? loadRecent20() : [];
+  private radioSeeding = false;
+  private radioSeededForKey: string | null = null;
+  private radioInFlight: Promise<TrackDTO[]> | null = null;
+
+  private sessionTrack: TrackDTO | null = null;
+  private sessionGen = -1;
+  private sessionStartedAt = 0;
+  private sessionListenedSec = 0;
+  private sessionMediaProgressedSec = 0;
+  private sessionLastWallMs = 0;
+  private sessionThresholdSec = 240;
+  private sessionScrobbled = false;
+  private sessionPlayEventId: number | undefined = undefined;
+  private lastScrobble: ScrobbleLogEntry | null =
+    typeof window !== 'undefined' ? (getScrobbleLog()[0] ?? null) : null;
 
   constructor() {
     this.graph.setMasterVolume(this.prefs.volume, this.prefs.muted);
@@ -159,12 +305,40 @@ class AudioEngine {
     this.bindDeckEvents('B', this.decks.B);
 
     if (typeof window !== 'undefined') {
+      if (this.prefs.sinkId && this.prefs.sinkId !== 'default' && this.sinkSupported) {
+        void this.graph.setSinkId(this.prefs.sinkId, [this.decks.A, this.decks.B]).then((ok) => {
+          if (!ok) {
+            this.prefs = { ...this.prefs, sinkId: 'default' };
+            savePrefs(this.prefs);
+            this.emit();
+          }
+        });
+      }
+
       void getUnavailableMap().then((map) => {
         if (Object.keys(map).length > 0) {
           this.unavailableIds = { ...map, ...this.unavailableIds };
           this.emit();
         }
       });
+
+      void getRecentTrackIds(RADIO_HISTORY_LIMIT).then((dbIds) => {
+        if (dbIds.length > 0) {
+          const merged: string[] = [];
+          for (const id of [...this.recent20Ids, ...dbIds]) {
+            if (!merged.includes(id)) merged.push(id);
+            if (merged.length >= RADIO_HISTORY_LIMIT) break;
+          }
+          this.recent20Ids = merged;
+          saveRecent20(merged);
+          this.emit();
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        this.finalizeListeningSession();
+      });
+
       window.addEventListener('online', () => {
         if (this.recovering || this.status === 'errored') {
           const track = this.getCurrentTrack();
@@ -198,9 +372,27 @@ class AudioEngine {
       unavailableIds: this.unavailableIds,
       volume: this.prefs.volume,
       muted: this.prefs.muted,
-      eqGains: [...this.prefs.eqGains],
+      eqPreset: this.prefs.eqPreset,
+      eqGains: this.prefs.eqGains,
       fadeSeconds: this.prefs.fadeSeconds,
+      gapless: this.prefs.gapless,
+      normalization: this.prefs.normalization,
+      normGainDb: this.normGainDb,
+      normMeasuredRmsDb: this.normMeasuredRmsDb,
       playbackRate: this.prefs.playbackRate,
+      sleepTimerMode: this.sleepTimerMode,
+      sleepTimerEndsAt: this.sleepTimerEndsAt,
+      sleepRemainingSec: this.sleepRemainingSec,
+      sinkId: this.prefs.sinkId,
+      sinkSupported: this.sinkSupported,
+      isCrossfading: this.isCrossfading,
+      autoplayRadio: this.prefs.autoplayRadio,
+      radioSeeding: this.radioSeeding,
+      recent20Ids: this.recent20Ids,
+      sessionListenedSec: Math.round(this.sessionListenedSec),
+      sessionThresholdSec: Math.round(this.sessionThresholdSec),
+      sessionScrobbled: this.sessionScrobbled,
+      lastScrobble: this.lastScrobble,
       errorToast: this.errorToast,
       activeClient: this.activeClient,
       activeItag: this.activeItag,
@@ -228,23 +420,18 @@ class AudioEngine {
     return this.activeDeck === 'A' ? 'B' : 'A';
   }
 
-  private getStandbyElement(): HTMLAudioElement {
-    return this.decks[this.getStandbyDeckId()];
-  }
-
   private ensureGraphConnected(): void {
     this.graph.attachDecks(this.decks.A, this.decks.B);
     this.graph.setMasterVolume(this.prefs.volume, this.prefs.muted);
     this.graph.setEQGains(this.prefs.eqGains);
+    this.applyNormPreGain(0.02);
     this.decks.A.muted = this.prefs.muted;
     this.decks.B.muted = this.prefs.muted;
   }
 
   private applyPlaybackRate(): void {
-    this.decks.A.playbackRate = this.prefs.playbackRate;
-    this.decks.B.playbackRate = this.prefs.playbackRate;
-    this.decks.A.preservesPitch = true;
-    this.decks.B.preservesPitch = true;
+    applyPitchPreserve(this.decks.A, this.prefs.playbackRate);
+    applyPitchPreserve(this.decks.B, this.prefs.playbackRate);
   }
 
   private setToast(message: string | null): void {
@@ -266,8 +453,91 @@ class AudioEngine {
     this.setToast(null);
   }
 
+  private clearCrossfadeCleanup(silenceStandby = false): void {
+    if (this.crossfadeCleanupTimer !== null) {
+      window.clearTimeout(this.crossfadeCleanupTimer);
+      this.crossfadeCleanupTimer = null;
+    }
+    this.isCrossfading = false;
+    if (silenceStandby) {
+      const standbyId = this.getStandbyDeckId();
+      const standbyEl = this.decks[standbyId];
+      if (!standbyEl.paused) {
+        standbyEl.pause();
+        standbyEl.removeAttribute('src');
+        standbyEl.load();
+        this.revokeDeckObjectUrl(standbyId);
+      }
+      this.graph.setDeckGain(standbyId, 0, 0);
+      this.graph.setDeckGain(this.activeDeck, 1, 0);
+    }
+  }
+
+  private applyNormPreGain(timeConstant = 0.04): void {
+    this.graph.setPreGainDb(this.prefs.normalization ? this.normGainDb : 0, timeConstant);
+  }
+
+  private resetNormalizationForTrack(trackId: string, gen: number): void {
+    this.rmsAccumSq = 0;
+    this.rmsAccumSamples = 0;
+    this.lastRmsSampleAt = 0;
+
+    const cached = getCachedNorm(trackId);
+    if (cached) {
+      this.normGainDb = cached.gainDb;
+      this.normMeasuredRmsDb = cached.rmsDb;
+      this.applyNormPreGain(0.02);
+      return;
+    }
+
+    this.normGainDb = 0;
+    this.normMeasuredRmsDb = null;
+    this.applyNormPreGain(0.02);
+
+    // If track has an offline blob, compute exact RMS asynchronously
+    void getOfflineBlob(trackId).then(async (offline) => {
+      if (!offline || gen !== this.loadGeneration) return;
+      const analyzed = await analyzeBlobNormalization(trackId, offline.blob);
+      if (!analyzed || gen !== this.loadGeneration) return;
+      this.normGainDb = analyzed.gainDb;
+      this.normMeasuredRmsDb = analyzed.rmsDb;
+      this.applyNormPreGain(0.25);
+      this.emit();
+    });
+  }
+
+  private sampleLiveRms(trackId: string): void {
+    if (this.status !== 'playing' || this.isCrossfading) return;
+    if (this.rmsAccumSamples >= 16 && this.normMeasuredRmsDb !== null) return;
+
+    const now = performance.now();
+    if (now - this.lastRmsSampleAt < 250) return;
+    this.lastRmsSampleAt = now;
+
+    const rms = this.graph.getRawTimeDomainRms();
+    if (rms === null || rms <= 0.0025) return;
+
+    this.rmsAccumSq += rms * rms;
+    this.rmsAccumSamples += 1;
+
+    if (this.rmsAccumSamples >= 6) {
+      const meanRms = Math.sqrt(this.rmsAccumSq / this.rmsAccumSamples);
+      const computed = computeGainFromRmsLinear(meanRms);
+      this.normGainDb = Number(computed.gainDb.toFixed(2));
+      this.normMeasuredRmsDb = Number(computed.rmsDb.toFixed(2));
+      this.applyNormPreGain(0.4);
+
+      if (this.rmsAccumSamples >= 12) {
+        saveCachedNorm(trackId, computed);
+      }
+    }
+  }
+
   private startRafLoop(): void {
     if (this.rafId !== null) return;
+    if (this.status === 'playing' && this.sessionLastWallMs === 0) {
+      this.sessionLastWallMs = performance.now();
+    }
     const tick = () => {
       const el = this.getActiveElement();
       this.currentTime = el.currentTime || 0;
@@ -285,6 +555,15 @@ class AudioEngine {
         this.lastRecoveryAt = -1;
       }
 
+      const activeTrack = this.getCurrentTrack();
+      if (activeTrack) {
+        this.sampleLiveRms(activeTrack.id);
+      }
+
+      if (this.status === 'playing') {
+        this.updateListeningSession();
+      }
+
       this.checkPreloadAndCrossfade();
       this.emit();
 
@@ -298,10 +577,115 @@ class AudioEngine {
   }
 
   private stopRafLoop(): void {
+    this.sessionLastWallMs = 0;
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+  }
+
+  private pushRecent20(trackId: string): void {
+    if (!trackId) return;
+    const next = [trackId, ...this.recent20Ids.filter((id) => id !== trackId)].slice(
+      0,
+      RADIO_HISTORY_LIMIT,
+    );
+    this.recent20Ids = next;
+    saveRecent20(next);
+  }
+
+  private getRadioExcludeIds(includeIds: string[] = []): string[] {
+    const exclude = new Set<string>(this.recent20Ids);
+    for (const id of includeIds) exclude.add(id);
+    for (const t of this.queue) exclude.add(t.id);
+    return [...exclude];
+  }
+
+  private beginListeningSession(track: TrackDTO, gen: number): void {
+    if (this.sessionGen === gen && this.sessionTrack?.id === track.id) {
+      this.sessionLastWallMs = performance.now();
+      return;
+    }
+    this.finalizeListeningSession();
+    const effDur = this.duration > 0 ? this.duration : track.duration || 0;
+    this.sessionTrack = track;
+    this.sessionGen = gen;
+    this.sessionStartedAt = Date.now();
+    this.sessionListenedSec = 0;
+    this.sessionMediaProgressedSec = 0;
+    this.sessionLastWallMs = performance.now();
+    this.sessionThresholdSec = getScrobbleThresholdSec(effDur);
+    this.sessionScrobbled = false;
+    this.sessionPlayEventId = undefined;
+    void sendLastFmNowPlaying(track);
+  }
+
+  private finalizeListeningSession(): void {
+    const prevTrack = this.sessionTrack;
+    if (!prevTrack) return;
+
+    const listened = Math.round(this.sessionListenedSec);
+    if (this.sessionScrobbled && this.sessionPlayEventId !== undefined) {
+      void db.playHistory.update(this.sessionPlayEventId, { listenedSec: listened });
+    } else if (!this.sessionScrobbled && listened >= 5) {
+      void recordPlayEvent(prevTrack, listened, false, this.sessionStartedAt || Date.now());
+    }
+
+    this.sessionTrack = null;
+    this.sessionGen = -1;
+    this.sessionLastWallMs = 0;
+    this.sessionPlayEventId = undefined;
+  }
+
+  private updateListeningSession(): void {
+    if (!this.sessionTrack) return;
+    const now = performance.now();
+    if (this.sessionLastWallMs <= 0) {
+      this.sessionLastWallMs = now;
+      return;
+    }
+    const dtWall = Math.min(1, Math.max(0, (now - this.sessionLastWallMs) / 1000));
+    this.sessionLastWallMs = now;
+    if (dtWall <= 0) return;
+
+    this.sessionListenedSec += dtWall;
+    this.sessionMediaProgressedSec += dtWall * (this.prefs.playbackRate || 1);
+
+    const effDur = this.duration > 0 ? this.duration : this.sessionTrack.duration || 0;
+    this.sessionThresholdSec = getScrobbleThresholdSec(effDur);
+
+    const trackedProgress = Math.max(this.sessionListenedSec, this.sessionMediaProgressedSec);
+    if (!this.sessionScrobbled && trackedProgress >= this.sessionThresholdSec) {
+      this.sessionScrobbled = true;
+      const track = this.sessionTrack;
+      const gen = this.sessionGen;
+      const playedAt = this.sessionStartedAt || Date.now();
+      const listenedSnap = Math.max(1, Math.round(this.sessionListenedSec));
+
+      void recordPlayEvent(track, listenedSnap, true, playedAt).then((id) => {
+        if (this.sessionGen === gen) {
+          this.sessionPlayEventId = id;
+        }
+      });
+
+      void dispatchScrobble(track, {
+        listenedSec: listenedSnap,
+        durationSec: effDur,
+        thresholdSec: this.sessionThresholdSec,
+        playedAtMs: playedAt,
+      }).then((entry) => {
+        this.lastScrobble = entry;
+        this.emit();
+      });
+    }
+  }
+
+  private markPlaybackStarted(track: TrackDTO, gen: number): void {
+    if (this.recordedLoadGen === gen) return;
+    this.recordedLoadGen = gen;
+    this.pushRecent20(track.id);
+    void recordRecentPlay(track);
+    this.beginListeningSession(track, gen);
   }
 
   private clearStallTimer(): void {
@@ -326,6 +710,7 @@ class AudioEngine {
 
   private bindDeckEvents(deck: DeckId, el: HTMLAudioElement): void {
     el.addEventListener('loadedmetadata', () => {
+      applyPitchPreserve(el, this.prefs.playbackRate);
       if (deck !== this.activeDeck) return;
       if (Number.isFinite(el.duration) && el.duration > 0) {
         this.duration = el.duration;
@@ -348,6 +733,7 @@ class AudioEngine {
     });
 
     el.addEventListener('playing', () => {
+      applyPitchPreserve(el, this.prefs.playbackRate);
       if (deck !== this.activeDeck) return;
       this.clearStallTimer();
       this.status = 'playing';
@@ -355,12 +741,9 @@ class AudioEngine {
         this.recoveryAttempts = 0;
       }
       this.failedChainCount = 0;
-      if (this.recordedLoadGen !== this.loadGeneration) {
-        this.recordedLoadGen = this.loadGeneration;
-        const activeTrack = this.getCurrentTrack();
-        if (activeTrack) {
-          void recordRecentPlay(activeTrack);
-        }
+      const activeTrack = this.getCurrentTrack();
+      if (activeTrack) {
+        this.markPlaybackStarted(activeTrack, this.loadGeneration);
       }
       this.startRafLoop();
       this.emit();
@@ -399,7 +782,6 @@ class AudioEngine {
 
     el.addEventListener('error', () => {
       if (deck !== this.activeDeck) return;
-      // Ignore empty src resets
       if (!el.getAttribute('src')) return;
       this.clearStallTimer();
       void this.recoverActiveTrack();
@@ -429,6 +811,7 @@ class AudioEngine {
       this.currentIndex = 0;
       void this.loadAndPlayIndex(0);
     } else {
+      this.preloadedNext = null;
       this.emit();
     }
   }
@@ -512,9 +895,12 @@ class AudioEngine {
   }
 
   public clearQueue(): void {
+    this.finalizeListeningSession();
     this.loadGeneration += 1;
     this.clearStallTimer();
     this.stopRafLoop();
+    this.clearCrossfadeCleanup(false);
+    this.clearSleepTimer();
     for (const deckId of ['A', 'B'] as const) {
       const deck = this.decks[deckId];
       deck.pause();
@@ -528,7 +914,13 @@ class AudioEngine {
     this.currentTime = 0;
     this.duration = 0;
     this.buffered = 0;
+    this.normGainDb = 0;
+    this.normMeasuredRmsDb = null;
+    this.sessionListenedSec = 0;
+    this.sessionMediaProgressedSec = 0;
+    this.sessionScrobbled = false;
     this.preloadedNext = null;
+    this.radioSeededForKey = null;
     this.activeClient = null;
     this.activeItag = null;
     this.activeBitrate = null;
@@ -568,6 +960,7 @@ class AudioEngine {
   }
 
   public pause(): void {
+    this.clearCrossfadeCleanup(true);
     const el = this.getActiveElement();
     el.pause();
     this.clearStallTimer();
@@ -589,6 +982,7 @@ class AudioEngine {
 
     this.ensureGraphConnected();
     await this.graph.resume();
+    applyPitchPreserve(el, this.prefs.playbackRate);
     try {
       await el.play();
       this.status = 'playing';
@@ -611,7 +1005,17 @@ class AudioEngine {
   }
 
   public async next(): Promise<void> {
-    const nextIdx = this.computeNextIndex(true);
+    let nextIdx = this.computeNextIndex(true);
+    if (nextIdx === null && this.prefs.autoplayRadio && this.repeat === 'off') {
+      const seedTrack = this.getCurrentTrack();
+      if (seedTrack) {
+        const added = await this.fetchAndAppendRadio(seedTrack);
+        if (added.length > 0) {
+          nextIdx = this.currentIndex + 1;
+          this.setToast(`Radio continuing from "${seedTrack.title}"`);
+        }
+      }
+    }
     if (nextIdx === null) {
       this.stopAtEnd();
       return;
@@ -656,6 +1060,7 @@ class AudioEngine {
 
   public setRepeat(mode: RepeatMode): void {
     this.repeat = mode;
+    this.preloadedNext = null;
     this.emit();
   }
 
@@ -663,6 +1068,7 @@ class AudioEngine {
     const order: RepeatMode[] = ['off', 'all', 'one'];
     const idx = order.indexOf(this.repeat);
     this.repeat = order[(idx + 1) % order.length];
+    this.preloadedNext = null;
     this.emit();
   }
 
@@ -672,25 +1078,213 @@ class AudioEngine {
     this.emit();
   }
 
-  public setEQGains(gains: number[]): void {
+  public setEQPreset(name: string, gains: number[]): void {
     const next = EQ_FREQUENCIES.map((_, i) => clamp(gains[i] ?? 0, -12, 12));
-    this.prefs = { ...this.prefs, eqGains: next };
+    const resolvedName = inferPresetName(next, name);
+    this.prefs = { ...this.prefs, eqPreset: resolvedName, eqGains: next };
     this.graph.setEQGains(next);
     savePrefs(this.prefs);
     this.emit();
   }
 
+  public setEQGains(gains: number[], presetName?: string): void {
+    const next = EQ_FREQUENCIES.map((_, i) => clamp(gains[i] ?? 0, -12, 12));
+    const resolvedName = inferPresetName(next, presetName);
+    this.prefs = { ...this.prefs, eqPreset: resolvedName, eqGains: next };
+    this.graph.setEQGains(next);
+    savePrefs(this.prefs);
+    this.emit();
+  }
+
+  public resetEQ(): void {
+    this.setEQPreset('Flat', new Array(EQ_FREQUENCIES.length).fill(0));
+  }
+
   public setFadeSeconds(seconds: number): void {
-    this.prefs = { ...this.prefs, fadeSeconds: clamp(seconds, 0, 12) };
+    const nextFade = Math.round(clamp(seconds, 0, 12) * 2) / 2;
+    this.prefs = { ...this.prefs, fadeSeconds: nextFade };
+    savePrefs(this.prefs);
+    this.emit();
+  }
+
+  public setGapless(enabled: boolean): void {
+    this.prefs = { ...this.prefs, gapless: enabled };
+    if (!enabled && this.prefs.fadeSeconds === 0) {
+      this.preloadedNext = null;
+    }
+    savePrefs(this.prefs);
+    this.emit();
+  }
+
+  public setNormalization(enabled: boolean): void {
+    this.prefs = { ...this.prefs, normalization: enabled };
+    this.applyNormPreGain(0.15);
     savePrefs(this.prefs);
     this.emit();
   }
 
   public setPlaybackRate(rate: number): void {
-    this.prefs = { ...this.prefs, playbackRate: clamp(rate, 0.5, 2) };
+    this.prefs = { ...this.prefs, playbackRate: clamp(Number(rate.toFixed(2)), 0.5, 2) };
     this.applyPlaybackRate();
     savePrefs(this.prefs);
     this.emit();
+  }
+
+  public startSleepTimer(minutes: number): void {
+    const clampedMin = clamp(minutes, 1, 240);
+    if (this.sleepIntervalId !== null) {
+      window.clearInterval(this.sleepIntervalId);
+      this.sleepIntervalId = null;
+    }
+    const endsAt = Date.now() + clampedMin * 60_000;
+    this.sleepTimerMode = 'duration';
+    this.sleepTimerEndsAt = endsAt;
+    this.sleepRemainingSec = Math.ceil((endsAt - Date.now()) / 1000);
+
+    this.sleepIntervalId = window.setInterval(() => {
+      if (this.sleepTimerMode !== 'duration' || this.sleepTimerEndsAt === null) {
+        this.clearSleepTimer();
+        return;
+      }
+      const remMs = this.sleepTimerEndsAt - Date.now();
+      if (remMs <= 0) {
+        this.clearSleepTimer();
+        this.pause();
+        this.setToast('Sleep timer paused playback');
+        return;
+      }
+      // Subtle 3-second gentle fade-out at timer completion without mutating user volume preference
+      if (remMs <= 3000 && this.status === 'playing' && !this.prefs.muted) {
+        this.graph.setMasterVolume(this.prefs.volume * (remMs / 3000), false);
+      }
+      this.sleepRemainingSec = Math.ceil(remMs / 1000);
+      this.emit();
+    }, 1000);
+
+    this.emit();
+  }
+
+  public setSleepEndOfTrack(): void {
+    if (this.sleepIntervalId !== null) {
+      window.clearInterval(this.sleepIntervalId);
+      this.sleepIntervalId = null;
+    }
+    this.graph.setMasterVolume(this.prefs.volume, this.prefs.muted);
+    this.sleepTimerMode = 'end-of-track';
+    this.sleepTimerEndsAt = null;
+    this.sleepRemainingSec = null;
+    this.preloadedNext = null;
+    this.emit();
+  }
+
+  public clearSleepTimer(): void {
+    if (this.sleepIntervalId !== null) {
+      window.clearInterval(this.sleepIntervalId);
+      this.sleepIntervalId = null;
+    }
+    this.sleepTimerMode = 'off';
+    this.sleepTimerEndsAt = null;
+    this.sleepRemainingSec = null;
+    this.graph.setMasterVolume(this.prefs.volume, this.prefs.muted);
+    this.emit();
+  }
+
+  public async setOutputDevice(deviceId: string): Promise<boolean> {
+    if (!this.sinkSupported) {
+      this.setToast('Audio output device switching is not supported in this browser');
+      return false;
+    }
+    this.ensureGraphConnected();
+    const ok = await this.graph.setSinkId(deviceId, [this.decks.A, this.decks.B]);
+    if (!ok) {
+      this.prefs = { ...this.prefs, sinkId: 'default' };
+      savePrefs(this.prefs);
+      this.setToast('Selected output device unavailable — reverted to Default');
+      this.emit();
+      return false;
+    }
+    this.prefs = { ...this.prefs, sinkId: deviceId || 'default' };
+    savePrefs(this.prefs);
+    this.emit();
+    return true;
+  }
+
+  public setAutoplayRadio(enabled: boolean): void {
+    this.prefs = { ...this.prefs, autoplayRadio: enabled };
+    savePrefs(this.prefs);
+    this.emit();
+  }
+
+  public async playRadio(seedTrack: TrackDTO): Promise<void> {
+    const active = this.getCurrentTrack();
+    const isAlreadyActive = active?.id === seedTrack.id && this.queue.length > 0;
+
+    if (!isAlreadyActive) {
+      this.queue = [seedTrack];
+      this.currentIndex = 0;
+      this.failedChainCount = 0;
+      this.preloadedNext = null;
+      this.radioSeededForKey = `${this.queue.length}:${seedTrack.id}`;
+      // Start seed track immediately while fetching radio continuation in parallel
+      const playPromise = this.loadAndPlayIndex(0);
+      void this.fetchAndAppendRadio(seedTrack, true).then((added) => {
+        if (added.length > 0) {
+          this.setToast(`Radio started from "${seedTrack.title}" (${added.length} tracks)`);
+        }
+      });
+      await playPromise;
+      return;
+    }
+
+    // Seed from the currently playing track by replacing only the upcoming queue tail
+    this.queue = this.queue.slice(0, this.currentIndex + 1);
+    this.preloadedNext = null;
+    this.radioSeededForKey = null;
+    this.emit();
+    const added = await this.fetchAndAppendRadio(seedTrack, true);
+    if (added.length > 0) {
+      this.setToast(`Queue refreshed with radio from "${seedTrack.title}"`);
+    }
+  }
+
+  private async fetchAndAppendRadio(seedTrack: TrackDTO, resetTail = false): Promise<TrackDTO[]> {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return [];
+    if (this.radioInFlight) return this.radioInFlight;
+
+    const run = (async () => {
+      this.radioSeeding = true;
+      this.emit();
+      try {
+        const excludeIds = this.getRadioExcludeIds([seedTrack.id]);
+        const res = await api.radio(seedTrack.id, { exclude: excludeIds, limit: 20 });
+        const recentSet = new Set(this.recent20Ids);
+        const queueIds = new Set(this.queue.map((t) => t.id));
+        const filtered = res.items.filter(
+          (item) =>
+            item.id !== seedTrack.id &&
+            !recentSet.has(item.id) &&
+            !queueIds.has(item.id) &&
+            !this.unavailableIds[item.id],
+        );
+
+        if (filtered.length > 0) {
+          const base = resetTail ? this.queue.slice(0, Math.max(0, this.currentIndex + 1)) : this.queue;
+          this.queue = [...base, ...filtered];
+          this.preloadedNext = null;
+          this.emit();
+        }
+        return filtered;
+      } catch {
+        return [];
+      } finally {
+        this.radioSeeding = false;
+        this.radioInFlight = null;
+        this.emit();
+      }
+    })();
+
+    this.radioInFlight = run;
+    return run;
   }
 
   public getAnalyser(): AnalyserNode | null {
@@ -718,6 +1312,7 @@ class AudioEngine {
   }
 
   private stopAtEnd(): void {
+    this.finalizeListeningSession();
     this.stopRafLoop();
     this.clearStallTimer();
     this.status = 'ended';
@@ -726,13 +1321,30 @@ class AudioEngine {
   }
 
   private async handleTrackEnded(): Promise<void> {
+    if (this.sleepTimerMode === 'end-of-track') {
+      this.clearSleepTimer();
+      this.stopAtEnd();
+      this.setToast('Sleep timer stopped playback after track');
+      return;
+    }
+
     if (this.repeat === 'one') {
       this.seek(0);
       await this.resume();
       return;
     }
 
-    const nextIdx = this.computeNextIndex(false);
+    let nextIdx = this.computeNextIndex(false);
+    if (nextIdx === null && this.prefs.autoplayRadio && this.repeat === 'off') {
+      const seedTrack = this.getCurrentTrack();
+      if (seedTrack) {
+        const added = await this.fetchAndAppendRadio(seedTrack);
+        if (added.length > 0) {
+          nextIdx = this.currentIndex + 1;
+          this.setToast(`Autoplay Radio from "${seedTrack.title}"`);
+        }
+      }
+    }
     if (nextIdx === null) {
       this.stopAtEnd();
       return;
@@ -796,10 +1408,13 @@ class AudioEngine {
     const track = this.queue[index];
     if (!track) return;
 
+    this.finalizeListeningSession();
     this.loadGeneration += 1;
     const gen = this.loadGeneration;
+    this.radioSeededForKey = null;
     this.clearStallTimer();
     this.stopRafLoop();
+    this.clearCrossfadeCleanup(true);
 
     // Stop active deck cleanly
     const outgoingEl = this.getActiveElement();
@@ -822,6 +1437,7 @@ class AudioEngine {
 
     this.ensureGraphConnected();
     await this.graph.resume();
+    this.resetNormalizationForTrack(track.id, gen);
 
     // Use preloaded stream if available for this index
     if (this.preloadedNext && this.preloadedNext.index === index && this.preloadedNext.trackId === track.id) {
@@ -836,20 +1452,24 @@ class AudioEngine {
       this.activeClient = pre.client ?? null;
       this.activeItag = pre.itag ?? null;
       this.activeBitrate = pre.bitrate ?? null;
-      if (pre.duration) this.duration = pre.duration;
+      if (Number.isFinite(standbyEl.duration) && standbyEl.duration > 0) {
+        this.duration = standbyEl.duration;
+      } else if (pre.duration) {
+        this.duration = pre.duration;
+      }
 
       this.status = 'loading';
       this.emit();
 
       try {
+        applyPitchPreserve(standbyEl, this.prefs.playbackRate);
         if (seekToSeconds > 0 && standbyEl.readyState >= HTMLMediaElement.HAVE_METADATA) {
           standbyEl.currentTime = seekToSeconds;
         }
         await standbyEl.play();
         if (gen !== this.loadGeneration) return;
         this.status = 'playing';
-        this.recordedLoadGen = gen;
-        void recordRecentPlay(track);
+        this.markPlaybackStarted(track, gen);
         this.startRafLoop();
         this.emit();
         return;
@@ -913,7 +1533,6 @@ class AudioEngine {
   }
 
   private findNextOfflinePlayable(fromIndex: number): number | null {
-    // Only skip ahead if queue has other tracks that might be cached; caller checks offline blob
     if (this.queue.length <= 1) return null;
     const next = fromIndex + 1;
     if (next < this.queue.length) return next;
@@ -939,8 +1558,7 @@ class AudioEngine {
     }
 
     el.src = streamUrl;
-    el.playbackRate = this.prefs.playbackRate;
-    el.preservesPitch = true;
+    applyPitchPreserve(el, this.prefs.playbackRate);
 
     if (seekToSeconds > 0) {
       await new Promise<void>((resolve) => {
@@ -949,6 +1567,7 @@ class AudioEngine {
           el.removeEventListener('error', onErr);
           const maxDur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : seekToSeconds;
           el.currentTime = clamp(seekToSeconds, 0, maxDur);
+          applyPitchPreserve(el, this.prefs.playbackRate);
           resolve();
         };
         const onErr = () => {
@@ -967,6 +1586,7 @@ class AudioEngine {
     if (gen !== this.loadGeneration) return;
 
     try {
+      applyPitchPreserve(el, this.prefs.playbackRate);
       await el.play();
       if (gen !== this.loadGeneration) return;
       this.status = 'playing';
@@ -974,12 +1594,9 @@ class AudioEngine {
         this.recoveryAttempts = 0;
       }
       this.failedChainCount = 0;
-      if (this.recordedLoadGen !== gen) {
-        this.recordedLoadGen = gen;
-        const activeTrack = this.getCurrentTrack();
-        if (activeTrack) {
-          void recordRecentPlay(activeTrack);
-        }
+      const activeTrack = this.getCurrentTrack();
+      if (activeTrack) {
+        this.markPlaybackStarted(activeTrack, gen);
       }
       this.startRafLoop();
       this.emit();
@@ -1075,7 +1692,6 @@ class AudioEngine {
     this.failedChainCount += 1;
     this.setToast(`Skipped "${track.title}" (unavailable)`);
 
-    // Prevent infinite loop if every track in queue is dead
     if (this.failedChainCount >= this.queue.length) {
       this.stopRafLoop();
       this.clearStallTimer();
@@ -1098,9 +1714,30 @@ class AudioEngine {
 
   private checkPreloadAndCrossfade(): void {
     if (this.status !== 'playing' || this.duration <= 0) return;
+    if (this.sleepTimerMode === 'end-of-track') return;
+
     const remaining = this.duration - this.currentTime;
+    const currentTrack = this.getCurrentTrack();
+
+    // Autoplay continuation: pre-seed radio before hitting EOF on the final track
+    if (
+      this.prefs.autoplayRadio &&
+      this.repeat === 'off' &&
+      this.currentIndex === this.queue.length - 1 &&
+      remaining <= RADIO_SEED_WINDOW_SEC &&
+      currentTrack
+    ) {
+      const seedKey = `${this.currentIndex}:${this.queue.length}:${currentTrack.id}`;
+      if (this.radioSeededForKey !== seedKey && !this.radioSeeding) {
+        this.radioSeededForKey = seedKey;
+        void this.fetchAndAppendRadio(currentTrack);
+      }
+    }
+
     const fade = this.prefs.fadeSeconds;
-    const preloadWindow = Math.max(8, fade + 3);
+    if (fade <= 0 && !this.prefs.gapless) return;
+
+    const preloadWindow = fade > 0 ? Math.max(GAPLESS_PRELOAD_SEC, fade + 3) : GAPLESS_PRELOAD_SEC;
 
     if (remaining <= preloadWindow) {
       const nextIdx = this.computeNextIndex(false);
@@ -1115,15 +1752,28 @@ class AudioEngine {
           void this.preloadIndex(nextIdx);
         }
 
-        // Trigger crossfade when fade > 0 and preloaded track is ready
+        const standbyEl = this.decks[this.getStandbyDeckId()];
+        const nextReady = this.preloadedNext?.index === nextIdx && this.crossfadingForIndex !== nextIdx;
+
+        // Crossfade mode (fade > 0)
+        if (fade > 0 && remaining <= fade && nextReady) {
+          this.crossfadingForIndex = nextIdx;
+          const actualFade = Math.min(fade, Math.max(0.25, remaining));
+          void this.executeCrossfade(nextIdx, actualFade);
+          return;
+        }
+
+        // Gapless handoff (fade = 0, gapless = true): instant 20ms clickless overlap swap right before EOF
         if (
-          fade > 0 &&
-          remaining <= fade &&
-          this.preloadedNext?.index === nextIdx &&
-          this.crossfadingForIndex !== nextIdx
+          fade === 0 &&
+          this.prefs.gapless &&
+          remaining <= 0.12 &&
+          remaining >= 0 &&
+          nextReady &&
+          standbyEl.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA
         ) {
           this.crossfadingForIndex = nextIdx;
-          void this.executeCrossfade(nextIdx, fade);
+          void this.executeCrossfade(nextIdx, 0.02);
         }
       }
     }
@@ -1135,6 +1785,12 @@ class AudioEngine {
     this.preloadingIndex = nextIdx;
     try {
       const resolved = await this.resolvePlayableSource(nextTrack.id);
+      // Skip updating standby if user paused or changed index while resolving
+      if (this.queue[nextIdx]?.id !== nextTrack.id || nextIdx === this.currentIndex) {
+        if (resolved.isObjectUrl) URL.revokeObjectURL(resolved.streamUrl);
+        return;
+      }
+
       const standbyId = this.getStandbyDeckId();
       const standby = this.decks[standbyId];
       this.revokeDeckObjectUrl(standbyId);
@@ -1142,8 +1798,7 @@ class AudioEngine {
         this.deckObjectUrls[standbyId] = resolved.streamUrl;
       }
       standby.src = resolved.streamUrl;
-      standby.playbackRate = this.prefs.playbackRate;
-      standby.preservesPitch = true;
+      applyPitchPreserve(standby, this.prefs.playbackRate);
       standby.load();
       this.preloadedNext = {
         index: nextIdx,
@@ -1168,6 +1823,8 @@ class AudioEngine {
     const pre = this.preloadedNext;
     if (!nextTrack || !pre || pre.index !== nextIdx) return;
 
+    this.clearCrossfadeCleanup(false);
+
     const outgoingId = this.activeDeck;
     const incomingId = this.getStandbyDeckId();
     const outgoingEl = this.decks[outgoingId];
@@ -1175,34 +1832,53 @@ class AudioEngine {
 
     this.preloadedNext = null;
     this.loadGeneration += 1;
+    const gen = this.loadGeneration;
     this.activeDeck = incomingId;
     this.currentIndex = nextIdx;
     this.currentTime = 0;
-    this.duration = pre.duration || nextTrack.duration || 0;
+    this.duration =
+      Number.isFinite(incomingEl.duration) && incomingEl.duration > 0
+        ? incomingEl.duration
+        : pre.duration || nextTrack.duration || 0;
     this.activeClient = pre.client ?? null;
     this.activeItag = pre.itag ?? null;
     this.activeBitrate = pre.bitrate ?? null;
+    this.isCrossfading = fadeSec > 0.05;
 
+    this.ensureGraphConnected();
+    this.resetNormalizationForTrack(nextTrack.id, gen);
     this.graph.setDeckGain(incomingId, 0, 0);
     this.graph.setDeckGain(outgoingId, 1, 0);
+    applyPitchPreserve(incomingEl, this.prefs.playbackRate);
 
     try {
       await incomingEl.play();
-      this.recordedLoadGen = this.loadGeneration;
-      void recordRecentPlay(nextTrack);
-      this.graph.setDeckGain(incomingId, 1, fadeSec);
-      this.graph.setDeckGain(outgoingId, 0, fadeSec);
-      window.setTimeout(() => {
+      if (gen !== this.loadGeneration) return;
+      this.markPlaybackStarted(nextTrack, gen);
+      this.status = 'playing';
+
+      this.graph.setDeckGain(incomingId, 1, fadeSec, 'fade-in');
+      this.graph.setDeckGain(outgoingId, 0, fadeSec, 'fade-out');
+
+      this.crossfadeCleanupTimer = window.setTimeout(() => {
+        this.crossfadeCleanupTimer = null;
+        this.isCrossfading = false;
         if (this.activeDeck !== outgoingId) {
           outgoingEl.pause();
           outgoingEl.removeAttribute('src');
           outgoingEl.load();
           this.revokeDeckObjectUrl(outgoingId);
         }
-      }, fadeSec * 1000 + 100);
+        this.emit();
+      }, Math.ceil(fadeSec * 1000) + 120);
+
+      this.startRafLoop();
       this.emit();
     } catch {
+      this.isCrossfading = false;
       this.activeDeck = outgoingId;
+      this.graph.setDeckGain(outgoingId, 1, 0);
+      this.graph.setDeckGain(incomingId, 0, 0);
     }
   }
 }

@@ -227,3 +227,100 @@ export function normalizeMusicItem(
 
   return dto;
 }
+
+export interface RawPlaylistPanelVideo {
+  type?: string;
+  video_id?: string;
+  title?: {
+    text?: string;
+    toString?: () => string;
+  } | string;
+  author?: string;
+  artists?: RawArtist[];
+  thumbnail?: RawThumbnail[];
+  thumbnails?: RawThumbnail[];
+  duration?: {
+    text?: string;
+    seconds?: number;
+  };
+  album?: {
+    id?: string;
+    name?: string;
+  };
+  badges?: RawBadge[];
+  primary_renderer?: RawPlaylistPanelVideo;
+  endpoint?: {
+    payload?: {
+      videoId?: string;
+    };
+  };
+}
+
+function unwrapText(val: RawPlaylistPanelVideo['title']): string {
+  if (!val) return '';
+  if (typeof val === 'string') return val.trim();
+  if (typeof val.text === 'string' && val.text.trim()) return val.text.trim();
+  if (typeof val.toString === 'function') {
+    const s = val.toString().trim();
+    if (s && s !== '[object Object]') return s;
+  }
+  return '';
+}
+
+export function normalizePlaylistPanelItem(raw: RawPlaylistPanelVideo): NormalizedDTO | null {
+  const item = raw.primary_renderer ?? raw;
+  const id = item.video_id || item.endpoint?.payload?.videoId || '';
+  if (!id) return null;
+
+  const title = unwrapText(item.title);
+  if (!title) return null;
+
+  const primaryArtist = item.artists?.[0];
+  let artist = (item.artists ?? [])
+    .map((a) => a.name?.trim())
+    .filter(Boolean)
+    .join(', ');
+  if (!artist && typeof item.author === 'string') {
+    artist = item.author.trim();
+  }
+
+  const artistId =
+    primaryArtist?.channel_id ||
+    primaryArtist?.endpoint?.payload?.browseId ||
+    '';
+
+  const thumbs = item.thumbnail ?? item.thumbnails ?? [];
+  const sortedThumbs = [...thumbs]
+    .filter((t) => typeof t.url === 'string' && t.url.length > 0)
+    .sort((a, b) => (b.width ?? 0) - (a.width ?? 0));
+  const artwork =
+    sortedThumbs[0]?.url ||
+    `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+
+  const duration =
+    typeof item.duration?.seconds === 'number' && item.duration.seconds > 0
+      ? item.duration.seconds
+      : typeof item.duration?.text === 'string'
+        ? parseDurationText(item.duration.text)
+        : 0;
+
+  const dto: NormalizedDTO = {
+    id,
+    title,
+    artist: artist || 'YouTube Music',
+    artistId,
+    artwork,
+    duration,
+    kind: 'song',
+    explicit: detectExplicit(item.badges),
+  };
+
+  if (item.album?.name) {
+    dto.album = item.album.name;
+    if (item.album.id) {
+      dto.albumId = item.album.id;
+    }
+  }
+
+  return dto;
+}

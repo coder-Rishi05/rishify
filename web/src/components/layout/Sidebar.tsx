@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Disc3, Heart, Home, Library, ListMusic, Plus, Search } from 'lucide-react';
+import { BarChart3, Disc3, Heart, Home, Library, ListMusic, Plus, Search } from 'lucide-react';
 import { createPlaylist } from '../../lib/db/queries';
 import { db } from '../../lib/db/schema';
 
@@ -9,6 +9,7 @@ const navItems = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/search', label: 'Search', icon: Search },
   { to: '/library', label: 'Library', icon: Library },
+  { to: '/stats', label: 'Stats', icon: BarChart3 },
 ];
 
 export function Sidebar() {

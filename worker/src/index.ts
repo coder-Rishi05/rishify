@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { AppError, errorResponse } from './lib/errors';
 import { healthRoute } from './routes/health';
+import { lyricsRoute } from './routes/lyrics';
+import { radioRoute } from './routes/radio';
 import { resolveRoute } from './routes/resolve';
 import { searchRoute } from './routes/search';
 import { streamRoute } from './routes/stream';
@@ -62,6 +64,8 @@ app.route('/api/search', searchRoute);
 app.route('/api/suggest', suggestRoute);
 app.route('/api/resolve', resolveRoute);
 app.route('/api/stream', streamRoute);
+app.route('/api/radio', radioRoute);
+app.route('/api/lyrics', lyricsRoute);
 
 app.get('/api/auth/verify', (c) => {
   return c.json({

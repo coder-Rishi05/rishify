@@ -3,6 +3,7 @@ import {
   Heart,
   ListMusic,
   Loader2,
+  Mic2,
   Pause,
   Play,
   Repeat,
@@ -10,10 +11,12 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { toggleFavorite } from '../../lib/db/queries';
 import { db } from '../../lib/db/schema';
+import { formatDuration } from '../../lib/format';
 import { usePlayerStore } from '../../store/player';
 import { useUiStore } from '../../store/ui';
 import { DownloadButton } from '../track/DownloadButton';
@@ -36,6 +39,11 @@ export function PlayerBar() {
     errorToast,
     activeClient,
     activeItag,
+    eqPreset,
+    fadeSeconds,
+    playbackRate,
+    sleepTimerMode,
+    sleepRemainingSec,
     togglePlay,
     seek,
     next,
@@ -46,7 +54,20 @@ export function PlayerBar() {
     toggleShuffle,
     clearError,
   } = usePlayerStore();
-  const { queueOpen, toggleQueueOpen } = useUiStore();
+  const {
+    queueOpen,
+    toggleQueueOpen,
+    eqOpen,
+    toggleEqOpen,
+    nowPlayingOpen,
+    toggleNowPlayingOpen,
+  } = useUiStore();
+
+  const hasAudioFx =
+    eqPreset !== 'Flat' ||
+    fadeSeconds > 0 ||
+    Math.abs(playbackRate - 1) > 0.01 ||
+    sleepTimerMode !== 'off';
 
   const favRecord = useLiveQuery(
     () => (currentTrack ? db.favorites.get(currentTrack.id) : undefined),
@@ -92,7 +113,12 @@ export function PlayerBar() {
           variant="strip"
         />
         <div className="h-16 px-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={toggleNowPlayingOpen}
+            className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+            aria-label="Open now playing and lyrics"
+          >
             <div className="h-10 w-10 rounded-md overflow-hidden bg-zinc-900 shrink-0">
               <TrackArtwork
                 src={currentTrack.artwork}
@@ -108,9 +134,20 @@ export function PlayerBar() {
                 {isBusy ? ' • Connecting…' : ''}
               </p>
             </div>
-          </div>
+          </button>
 
           <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={toggleNowPlayingOpen}
+              aria-label="Toggle now playing and lyrics"
+              aria-expanded={nowPlayingOpen}
+              className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                nowPlayingOpen ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Mic2 className="h-4 w-4" />
+            </button>
             <button
               type="button"
               onClick={() => void toggleFavorite(currentTrack)}
@@ -120,6 +157,17 @@ export function PlayerBar() {
               }`}
             >
               <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={toggleEqOpen}
+              aria-label="Toggle audio studio controls"
+              aria-expanded={eqOpen}
+              className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                eqOpen || hasAudioFx ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -162,16 +210,28 @@ export function PlayerBar() {
       <footer className="hidden lg:grid fixed inset-x-0 bottom-0 z-40 h-[88px] grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(200px,1fr)] items-center gap-4 border-t border-white/10 bg-[#0a0a0a]/95 backdrop-blur px-5">
         {/* Left: Art + Metadata */}
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="h-14 w-14 rounded-lg overflow-hidden bg-zinc-900 border border-white/10 shrink-0">
+          <button
+            type="button"
+            onClick={toggleNowPlayingOpen}
+            aria-label="Open now playing and lyrics"
+            title="Now Playing & Lyrics"
+            className="h-14 w-14 rounded-lg overflow-hidden bg-zinc-900 border border-white/10 hover:border-[#1ed760]/60 transition-colors shrink-0 cursor-pointer"
+          >
             <TrackArtwork
               src={currentTrack.artwork}
               alt={currentTrack.title}
               unavailable={currentTrack.unavailable}
               iconClassName="h-6 w-6 text-zinc-600"
             />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-white truncate">{currentTrack.title}</p>
+          </button>
+          <button
+            type="button"
+            onClick={toggleNowPlayingOpen}
+            className="min-w-0 text-left cursor-pointer group"
+          >
+            <p className="text-sm font-semibold text-white group-hover:text-[#1ed760] transition-colors truncate">
+              {currentTrack.title}
+            </p>
             <p className="text-xs text-zinc-400 truncate">{currentTrack.artist}</p>
             {activeClient && (
               <p className="text-[10px] text-zinc-500 font-mono truncate mt-0.5">
@@ -180,7 +240,7 @@ export function PlayerBar() {
                 {isBusy ? ' · buffering' : ''}
               </p>
             )}
-          </div>
+          </button>
           <DownloadButton track={currentTrack} compact />
           <button
             type="button"
@@ -268,8 +328,62 @@ export function PlayerBar() {
           />
         </div>
 
-        {/* Right: Queue + Volume */}
-        <div className="flex items-center justify-end gap-3">
+        {/* Right: Audio Studio + Queue + Volume */}
+        <div className="flex items-center justify-end gap-2.5">
+          {Math.abs(playbackRate - 1) > 0.01 && (
+            <button
+              type="button"
+              onClick={toggleEqOpen}
+              title="Playback speed active"
+              className="rounded-md bg-white/5 hover:bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-[#1ed760] cursor-pointer"
+            >
+              {playbackRate.toFixed(2)}x
+            </button>
+          )}
+          {sleepTimerMode !== 'off' && (
+            <button
+              type="button"
+              onClick={toggleEqOpen}
+              title="Sleep timer active"
+              className="rounded-md bg-white/5 hover:bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-amber-300 cursor-pointer"
+            >
+              {sleepTimerMode === 'end-of-track'
+                ? 'EOT'
+                : sleepRemainingSec !== null
+                  ? formatDuration(sleepRemainingSec)
+                  : 'Sleep'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={toggleNowPlayingOpen}
+            aria-label="Toggle now playing and lyrics"
+            aria-expanded={nowPlayingOpen}
+            title="Lyrics & Now Playing"
+            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors cursor-pointer ${
+              nowPlayingOpen
+                ? 'text-[#1ed760] bg-[#1ed760]/10'
+                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <Mic2 className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleEqOpen}
+            aria-label="Toggle audio studio controls"
+            aria-expanded={eqOpen}
+            title="Audio Studio, EQ & Effects"
+            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors cursor-pointer ${
+              eqOpen || hasAudioFx
+                ? 'text-[#1ed760] bg-[#1ed760]/10'
+                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             onClick={toggleQueueOpen}

@@ -5,6 +5,8 @@ import { PassphraseGate } from './components/auth/PassphraseGate';
 import { MobileNav } from './components/layout/MobileNav';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
+import { EQPanel } from './components/player/EQPanel';
+import { NowPlaying } from './components/player/NowPlaying';
 import { PlayerBar } from './components/player/PlayerBar';
 import { QueueDrawer } from './components/player/QueueDrawer';
 import { useMediaSession } from './lib/hooks/useMediaSession';
@@ -13,6 +15,7 @@ import { Home } from './routes/Home';
 import { Library } from './routes/Library';
 import { Playlist } from './routes/Playlist';
 import { Search } from './routes/Search';
+import { Stats } from './routes/Stats';
 import { usePlayerStore } from './store/player';
 import { useUiStore } from './store/ui';
 
@@ -38,11 +41,14 @@ function AuthenticatedDeck() {
               <Route path="/search" element={<Search />} />
               <Route path="/library" element={<Library />} />
               <Route path="/playlist/:id" element={<Playlist />} />
+              <Route path="/stats" element={<Stats />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
         </div>
         <QueueDrawer />
+        <EQPanel />
+        <NowPlaying />
         <PlayerBar />
         <MobileNav />
       </div>

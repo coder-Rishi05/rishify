@@ -11,6 +11,7 @@ import {
   MoreHorizontal,
   PauseCircle,
   Plus,
+  Radio,
   Trash2,
 } from 'lucide-react';
 import {
@@ -35,7 +36,8 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const { playNextInQueue, enqueue, unavailableIds, setTrackUnavailable } = usePlayerStore();
+  const { playNextInQueue, enqueue, playRadio, unavailableIds, setTrackUnavailable } =
+    usePlayerStore();
   const { startDownload, pauseDownload, removeDownload } = useOfflineStore();
   const isPlayable = track.kind === 'song' || track.kind === 'video';
   const isUnavailable = Boolean(track.unavailable || unavailableIds[track.id]);
@@ -144,6 +146,19 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                   >
                     <ListPlus className="h-3.5 w-3.5 text-zinc-400" />
                     <span>Add to queue</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      void playRadio(track);
+                      flashAndClose('Starting Radio');
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Radio className="h-3.5 w-3.5 text-[#1ed760]" />
+                    <span>Start Radio</span>
                   </button>
                 </>
               )}

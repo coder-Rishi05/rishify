@@ -5,6 +5,7 @@ import {
   ListMusic,
   Play,
   Plus,
+  Radio,
   Trash2,
   X,
 } from 'lucide-react';
@@ -19,12 +20,17 @@ export function QueueDrawer() {
   const {
     queue,
     currentIndex,
+    currentTrack,
     status,
     unavailableIds,
+    autoplayRadio,
+    radioSeeding,
     moveQueueItem,
     removeFromQueue,
     clearQueue,
     jumpToQueueIndex,
+    setAutoplayRadio,
+    playRadio,
   } = usePlayerStore();
 
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -43,10 +49,16 @@ export function QueueDrawer() {
     window.setTimeout(() => setSavedNotice(null), 2500);
   };
 
+  const hasQueue = queue.length > 0;
+
   return (
     <aside
       aria-label="Playback Queue"
-      className="fixed inset-y-0 right-0 z-50 w-full sm:w-96 bg-[#0e0e10]/98 backdrop-blur-xl border-l border-white/10 shadow-2xl flex flex-col pb-20 lg:pb-[88px]"
+      className={`fixed top-0 right-0 z-50 w-full sm:w-96 bg-[#0e0e10]/98 backdrop-blur-xl border-l border-white/10 shadow-2xl flex flex-col ${
+        hasQueue
+          ? 'bottom-[calc(7.5rem+env(safe-area-inset-bottom))] lg:bottom-[88px]'
+          : 'bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0'
+      }`}
     >
       <div className="h-14 px-4 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
@@ -90,6 +102,48 @@ export function QueueDrawer() {
           {savedNotice}
         </div>
       )}
+
+      <div className="px-4 py-2.5 border-b border-white/5 bg-white/[0.02] flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <Radio className={`h-3.5 w-3.5 shrink-0 ${autoplayRadio ? 'text-[#1ed760]' : 'text-zinc-500'} ${radioSeeding ? 'animate-pulse' : ''}`} />
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-zinc-200 truncate">
+              {radioSeeding ? 'Fetching Radio tracks...' : 'Autoplay Radio'}
+            </p>
+            <p className="text-[10px] text-zinc-500 truncate">
+              Never repeats within last 20 plays
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {currentTrack && (
+            <button
+              type="button"
+              onClick={() => void playRadio(currentTrack)}
+              disabled={radioSeeding}
+              className="rounded-md bg-white/5 hover:bg-white/10 px-2 py-1 text-[10px] font-medium text-[#1ed760] cursor-pointer disabled:opacity-50"
+            >
+              Seed
+            </button>
+          )}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoplayRadio}
+            aria-label="Toggle autoplay radio continuation"
+            onClick={() => setAutoplayRadio(!autoplayRadio)}
+            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
+              autoplayRadio ? 'bg-[#1ed760]' : 'bg-zinc-700'
+            }`}
+          >
+            <span
+              className={`inline-block h-3.5 w-3.5 transform rounded-full bg-black transition-transform ${
+                autoplayRadio ? 'translate-x-5' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
+        </div>
+      </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-1">
         {queue.length === 0 ? (
