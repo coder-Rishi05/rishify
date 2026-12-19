@@ -352,16 +352,74 @@ export function Companion({ appReady }: { appReady: boolean }) {
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
+  // Strict viewport boundary clamping so Rishi never leaves the screen or covers TopBar/PlayerBar/MobileNav
+  const clampOffset = (ox: number, oy: number) => {
+    const spriteSize = (manifest?.frameWidth ?? 32) * settings.scale;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isDesktop = vw >= 1024;
+    const edgePad = 12;
+    const topReserve = 64;
+    const bottomReserve = isDesktop
+      ? hasQueue
+        ? 100
+        : 20
+      : hasQueue
+        ? 136
+        : 72;
+
+    const maxTravelX = Math.max(0, vw - spriteSize - edgePad * 2 - 4);
+    const maxTravelY = Math.max(0, vh - spriteSize - topReserve - bottomReserve - 18);
+
+    let minX: number;
+    let maxX: number;
+    if (settings.anchor === 'bottom-left') {
+      minX = 0;
+      maxX = maxTravelX;
+    } else {
+      minX = -maxTravelX;
+      maxX = 0;
+    }
+
+    let minY: number;
+    let maxY: number;
+    if (settings.anchor === 'top-right') {
+      minY = 0;
+      maxY = maxTravelY;
+    } else {
+      minY = -maxTravelY;
+      maxY = 0;
+    }
+
+    return {
+      x: Math.round(Math.min(maxX, Math.max(minX, ox))),
+      y: Math.round(Math.min(maxY, Math.max(minY, oy))),
+    };
+  };
+
+  // Re-clamp on viewport resize, scale change, anchor change, or player bar toggle
+  useEffect(() => {
+    if (!manifest) return;
+    const reclamp = () => {
+      const clamped = clampOffset(settings.offsetX, settings.offsetY);
+      if (clamped.x !== settings.offsetX || clamped.y !== settings.offsetY) {
+        settings.update({ offsetX: clamped.x, offsetY: clamped.y });
+      }
+    };
+    reclamp();
+    window.addEventListener('resize', reclamp);
+    return () => window.removeEventListener('resize', reclamp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manifest, settings.scale, settings.anchor, hasQueue, settings.offsetX, settings.offsetY]);
+
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragRef.current) return;
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
       dragRef.current.moved = true;
-      settings.update({
-        offsetX: Math.round(dragRef.current.baseX + dx),
-        offsetY: Math.round(dragRef.current.baseY + dy),
-      });
+      const clamped = clampOffset(dragRef.current.baseX + dx, dragRef.current.baseY + dy);
+      settings.update({ offsetX: clamped.x, offsetY: clamped.y });
     }
   };
 
@@ -411,7 +469,13 @@ export function Companion({ appReady }: { appReady: boolean }) {
             role="status"
             aria-live="polite"
             onClick={() => setBubbleText(null)}
-            className="mb-2 max-w-[230px] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text)] cursor-pointer rishify-surface-enter"
+            className={`absolute w-max max-w-[min(220px,calc(100vw-24px))] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text)] cursor-pointer rishify-surface-enter ${
+              settings.anchor === 'top-right'
+                ? 'top-full mt-2 right-0'
+                : settings.anchor === 'bottom-left'
+                  ? 'bottom-full mb-2 left-0'
+                  : 'bottom-full mb-2 right-0'
+            }`}
             style={{
               backgroundColor: 'var(--surface-container-high)',
               border: 'var(--border-width) solid var(--accent)',

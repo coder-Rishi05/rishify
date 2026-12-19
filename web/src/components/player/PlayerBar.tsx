@@ -107,7 +107,10 @@ export function PlayerBar() {
       )}
 
       {/* Mobile Player Bar (64px height, thin seek strip on top, 40px art) */}
-      <div className="lg:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 bg-[#121212]/95 backdrop-blur border-t border-[var(--border)]">
+      <div
+        className="lg:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 bg-[var(--bg-elev)]/95 border-t border-[var(--border)] overflow-hidden"
+        style={{ backdropFilter: 'saturate(180%) blur(20px)' }}
+      >
         <SeekBar
           currentTime={currentTime}
           duration={duration}

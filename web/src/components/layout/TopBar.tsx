@@ -52,12 +52,12 @@ export function TopBar({ onOpenCommandPalette }: TopBarProps) {
     sleepTimerMode !== 'off';
 
   return (
-    <header className="min-h-14 pt-[env(safe-area-inset-top)] shrink-0 border-b border-[var(--border)] px-4 lg:px-5 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2 lg:hidden">
-        <span className="text-[var(--accent)] flex items-center">
+    <header className="min-h-14 pt-[env(safe-area-inset-top)] shrink-0 border-b border-[var(--border)] px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-2 max-w-full overflow-hidden">
+      <div className="flex items-center gap-1.5 min-w-0 lg:hidden">
+        <span className="text-[var(--accent)] flex items-center shrink-0">
           <RishifyMark size={20} live={isPlaying} staticMark={!isPlaying} pixel={isPixel} />
         </span>
-        <span className="font-bold text-base tracking-tight text-[var(--text)] lowercase">
+        <span className="font-bold text-sm sm:text-base tracking-tight text-[var(--text)] lowercase truncate">
           rishify
         </span>
       </div>
