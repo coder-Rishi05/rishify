@@ -1,10 +1,12 @@
 import { Hono } from 'hono';
+import { runCanaryProbe } from './lib/canary';
 import { AppError, errorResponse } from './lib/errors';
-import { healthRoute } from './routes/health';
+import { canaryTriggerRoute, healthRoute } from './routes/health';
 import { lyricsRoute } from './routes/lyrics';
 import { radioRoute } from './routes/radio';
 import { resolveRoute } from './routes/resolve';
 import { searchRoute } from './routes/search';
+import { sponsorBlockRoute } from './routes/sponsorblock';
 import { streamRoute } from './routes/stream';
 import { suggestRoute } from './routes/suggest';
 import type { AppBindings } from './types';
@@ -60,12 +62,14 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.route('/api/health', healthRoute);
+app.route('/api/health/canary', canaryTriggerRoute);
 app.route('/api/search', searchRoute);
 app.route('/api/suggest', suggestRoute);
 app.route('/api/resolve', resolveRoute);
 app.route('/api/stream', streamRoute);
 app.route('/api/radio', radioRoute);
 app.route('/api/lyrics', lyricsRoute);
+app.route('/api/sponsorblock', sponsorBlockRoute);
 
 app.get('/api/auth/verify', (c) => {
   return c.json({
@@ -102,4 +106,13 @@ app.all('*', async (c) => {
   return c.text('Assets binding unavailable', 404);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  scheduled(
+    _controller: ScheduledController,
+    env: AppBindings['Bindings'],
+    ctx: ExecutionContext,
+  ): void {
+    ctx.waitUntil(runCanaryProbe(env));
+  },
+};

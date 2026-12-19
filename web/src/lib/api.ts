@@ -5,6 +5,9 @@ const PASSPHRASE_KEY = 'rishify_passphrase';
 export interface HealthResponse {
   ok: boolean;
   canaryAge: number | null;
+  canaryOk?: boolean | null;
+  staleClients?: string[];
+  kvBound?: boolean;
   clients: Record<string, unknown>;
   oauthEnabled: boolean;
 }
@@ -55,6 +58,19 @@ export interface LyricsResponse {
   plainLyrics: string | null;
   synced: SyncedLyricLine[];
   source: 'lrclib';
+}
+
+export interface SponsorBlockSegment {
+  uuid: string;
+  category: string;
+  actionType: string;
+  segment: [number, number];
+  videoDuration?: number;
+}
+
+export interface SponsorBlockResponse {
+  videoId: string;
+  segments: SponsorBlockSegment[];
 }
 
 export class ApiError extends Error {
@@ -167,5 +183,9 @@ export const api = {
     if (params.album) qs.set('album', params.album);
     if (params.duration && params.duration > 0) qs.set('duration', String(Math.round(params.duration)));
     return request<LyricsResponse>(`/api/lyrics?${qs.toString()}`, { signal }, true);
+  },
+  sponsorBlock: (videoId: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams({ videoId });
+    return request<SponsorBlockResponse>(`/api/sponsorblock?${qs.toString()}`, { signal }, true);
   },
 };

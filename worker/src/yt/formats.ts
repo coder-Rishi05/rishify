@@ -92,6 +92,10 @@ export function selectFormatCandidates<T extends MinimalFormat>(
     .sort((a, b) => effectiveBitrate(b) - effectiveBitrate(a));
   for (const m of anyMuxed) pushUnique(m);
 
+  if (preferMuxed) {
+    return out;
+  }
+
   const adaptive135 = formats.find((f) => f.itag === 135);
   const adaptive140 = formats.find((f) => f.itag === 140);
   if (adaptive135 && adaptive140) {

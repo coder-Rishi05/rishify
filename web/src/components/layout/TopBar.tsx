@@ -1,5 +1,7 @@
 import {
   Activity,
+  AlertTriangle,
+  Download,
   ListMusic,
   LogOut,
   Mic2,
@@ -7,8 +9,10 @@ import {
   SlidersHorizontal,
   WifiOff,
 } from 'lucide-react';
+import { pwaController } from '../../lib/pwa';
 import { usePlayerStore } from '../../store/player';
 import { useUiStore } from '../../store/ui';
+import { usePwaState } from '../pwa/InstallBanner';
 
 export function TopBar() {
   const {
@@ -28,6 +32,7 @@ export function TopBar() {
   const fadeSeconds = usePlayerStore((s) => s.fadeSeconds);
   const playbackRate = usePlayerStore((s) => s.playbackRate);
   const sleepTimerMode = usePlayerStore((s) => s.sleepTimerMode);
+  const pwa = usePwaState();
   const hasAudioFx =
     eqPreset !== 'Flat' ||
     fadeSeconds > 0 ||
@@ -35,7 +40,7 @@ export function TopBar() {
     sleepTimerMode !== 'off';
 
   return (
-    <header className="h-14 shrink-0 border-b border-white/10 bg-[#0a0a0a]/90 backdrop-blur px-4 lg:px-6 flex items-center justify-between gap-4">
+    <header className="min-h-14 pt-[env(safe-area-inset-top)] shrink-0 border-b border-white/10 bg-[#0a0a0a]/90 backdrop-blur px-4 lg:px-6 flex items-center justify-between gap-4">
       <div className="flex items-center gap-2 lg:hidden">
         <span className="font-bold text-base tracking-tight text-white">Rishify</span>
       </div>
@@ -49,6 +54,22 @@ export function TopBar() {
           <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300">
             <WifiOff className="h-3.5 w-3.5" />
             <span>Offline</span>
+          </div>
+        )}
+
+        {isOnline && health && ((health.staleClients?.length ?? 0) > 0 || health.canaryOk === false) && (
+          <div
+            className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300"
+            title={`Degraded clients: ${health.staleClients?.join(', ') || 'canary failed'}${
+              health.canaryAge !== null ? ` · canary ${health.canaryAge}s ago` : ''
+            }`}
+          >
+            <AlertTriangle className="h-3.5 w-3.5" />
+            <span>
+              {health.staleClients?.length
+                ? `Client degraded (${health.staleClients[0]})`
+                : 'Canary warning'}
+            </span>
           </div>
         )}
 
@@ -73,6 +94,18 @@ export function TopBar() {
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>OAuth</span>
           </div>
+        )}
+
+        {pwa.canInstall && !pwa.isStandalone && (
+          <button
+            type="button"
+            onClick={() => void pwaController.promptInstall()}
+            aria-label="Install Rishify app"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#1ed760]/40 bg-[#1ed760]/15 hover:bg-[#1ed760]/25 px-2.5 py-1 text-xs font-medium text-[#1ed760] transition-colors cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Install</span>
+          </button>
         )}
 
         <button

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowDownToLine,
   Ban,
   Check,
+  Film,
   Heart,
   ListMusic,
   ListPlus,
@@ -30,6 +32,7 @@ interface TrackMenuProps {
 }
 
 export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [showPlaylists, setShowPlaylists] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
@@ -159,6 +162,19 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                   >
                     <Radio className="h-3.5 w-3.5 text-[#1ed760]" />
                     <span>Start Radio</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpen(false);
+                      navigate(`/video/${encodeURIComponent(track.id)}`);
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Film className="h-3.5 w-3.5 text-zinc-400" />
+                    <span>Watch video</span>
                   </button>
                 </>
               )}

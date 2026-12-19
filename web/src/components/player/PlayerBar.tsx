@@ -1,5 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useNavigate } from 'react-router-dom';
 import {
+  Film,
   Heart,
   ListMusic,
   Loader2,
@@ -25,6 +27,7 @@ import { SeekBar } from './SeekBar';
 import { VolumeSlider } from './VolumeSlider';
 
 export function PlayerBar() {
+  const navigate = useNavigate();
   const {
     queue,
     currentTrack,
@@ -113,6 +116,16 @@ export function PlayerBar() {
           variant="strip"
         />
         <div className="h-16 px-3 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => navigate(`/video/${encodeURIComponent(currentTrack.id)}?t=${Math.floor(currentTime)}`)}
+            aria-label="Watch video mode"
+            title="Switch to Video Mode"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <Film className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             onClick={toggleNowPlayingOpen}
@@ -212,6 +225,16 @@ export function PlayerBar() {
         <div className="flex items-center gap-3.5 min-w-0">
           <button
             type="button"
+            onClick={() => navigate(`/video/${encodeURIComponent(currentTrack.id)}?t=${Math.floor(currentTime)}`)}
+            aria-label="Watch video mode"
+            title="Switch to Video Mode"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <Film className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
             onClick={toggleNowPlayingOpen}
             aria-label="Open now playing and lyrics"
             title="Now Playing & Lyrics"
@@ -224,6 +247,16 @@ export function PlayerBar() {
               iconClassName="h-6 w-6 text-zinc-600"
             />
           </button>
+          <button
+            type="button"
+            onClick={() => navigate(`/video/${encodeURIComponent(currentTrack.id)}?t=${Math.floor(currentTime)}`)}
+            aria-label="Watch video mode"
+            title="Switch to Video Mode"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <Film className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             onClick={toggleNowPlayingOpen}
@@ -354,6 +387,16 @@ export function PlayerBar() {
                   : 'Sleep'}
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => navigate(`/video/${encodeURIComponent(currentTrack.id)}?t=${Math.floor(currentTime)}`)}
+            aria-label="Watch video mode"
+            title="Switch to Video Mode"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <Film className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             onClick={toggleNowPlayingOpen}

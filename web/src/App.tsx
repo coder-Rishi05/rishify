@@ -9,6 +9,7 @@ import { EQPanel } from './components/player/EQPanel';
 import { NowPlaying } from './components/player/NowPlaying';
 import { PlayerBar } from './components/player/PlayerBar';
 import { QueueDrawer } from './components/player/QueueDrawer';
+import { InstallBanner } from './components/pwa/InstallBanner';
 import { useMediaSession } from './lib/hooks/useMediaSession';
 import { useShortcuts } from './lib/hooks/useShortcuts';
 import { Home } from './routes/Home';
@@ -16,6 +17,7 @@ import { Library } from './routes/Library';
 import { Playlist } from './routes/Playlist';
 import { Search } from './routes/Search';
 import { Stats } from './routes/Stats';
+import { Video } from './routes/Video';
 import { usePlayerStore } from './store/player';
 import { useUiStore } from './store/ui';
 
@@ -42,6 +44,8 @@ function AuthenticatedDeck() {
               <Route path="/library" element={<Library />} />
               <Route path="/playlist/:id" element={<Playlist />} />
               <Route path="/stats" element={<Stats />} />
+              <Route path="/video" element={<Video />} />
+              <Route path="/video/:videoId" element={<Video />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
@@ -49,6 +53,7 @@ function AuthenticatedDeck() {
         <QueueDrawer />
         <EQPanel />
         <NowPlaying />
+        <InstallBanner />
         <PlayerBar />
         <MobileNav />
       </div>
