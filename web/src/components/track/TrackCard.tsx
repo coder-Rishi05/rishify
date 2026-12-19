@@ -1,7 +1,8 @@
 import type { KeyboardEvent } from 'react';
-import { Disc3, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { formatDuration } from '../../lib/format';
 import type { TrackDTO } from '../../types/track';
+import { TrackArtwork } from './TrackArtwork';
 import { TrackMenu } from './TrackMenu';
 
 interface TrackCardProps {
@@ -38,20 +39,14 @@ export function TrackCard({ item, isActive = false, onSelect }: TrackCardProps) 
           isArtist ? 'rounded-full' : 'rounded-lg'
         }`}
       >
-        {item.artwork ? (
-          <img
-            src={item.artwork}
-            alt={item.title}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Disc3 className="h-9 w-9 text-zinc-700" />
-          </div>
-        )}
+        <TrackArtwork
+          src={item.artwork}
+          alt={item.title}
+          unavailable={item.unavailable}
+          lazy
+          iconClassName="h-9 w-9 text-zinc-700"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+        />
 
         <span
           aria-hidden="true"

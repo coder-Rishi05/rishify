@@ -35,60 +35,79 @@ function effectiveBitrate(fmt: MinimalFormat): number {
   return fmt.average_bitrate ?? fmt.bitrate ?? 0;
 }
 
-export function selectFormat<T extends MinimalFormat>(
+export function selectFormatCandidates<T extends MinimalFormat>(
   allFormats: T[],
   mode: ResolveMode,
-): T | null {
+  preferMuxed = false,
+): T[] {
   const formats = allFormats.filter(hasPlayableSource);
-  if (formats.length === 0) return null;
+  if (formats.length === 0) return [];
+
+  const seen = new Set<T>();
+  const out: T[] = [];
+  const pushUnique = (fmt: T | undefined) => {
+    if (fmt && !seen.has(fmt)) {
+      seen.add(fmt);
+      out.push(fmt);
+    }
+  };
 
   if (mode === 'audio') {
-    for (const itag of AUDIO_ITAG_PRIORITY) {
-      const match = formats.find((f) => f.itag === itag && f.has_audio && !f.has_video);
-      if (match) return match;
+    const muxed18 = formats.find((f) => f.itag === 18 && f.has_audio);
+    const otherMuxed = formats
+      .filter((f) => f.has_audio && f.has_video && f.itag !== 18)
+      .sort((a, b) => effectiveBitrate(b) - effectiveBitrate(a));
+
+    if (preferMuxed) {
+      pushUnique(muxed18);
+      for (const m of otherMuxed) pushUnique(m);
     }
 
-    // Any audio-only format (prefer highest bitrate)
+    for (const itag of AUDIO_ITAG_PRIORITY) {
+      const match = formats.find((f) => f.itag === itag && f.has_audio && !f.has_video);
+      pushUnique(match);
+    }
+
     const audioOnly = formats
       .filter((f) => f.has_audio && !f.has_video)
       .sort((a, b) => effectiveBitrate(b) - effectiveBitrate(a));
-    if (audioOnly.length > 0) return audioOnly[0];
+    for (const f of audioOnly) pushUnique(f);
 
-    // Fallback: muxed 18 (audio extracted by <audio> element)
-    const muxed18 = formats.find((f) => f.itag === 18 && f.has_audio);
-    if (muxed18) return muxed18;
+    if (!preferMuxed) {
+      pushUnique(muxed18);
+      for (const m of otherMuxed) pushUnique(m);
+    }
 
-    return null;
+    return out;
   }
 
   // mode === 'video'
   for (const itag of VIDEO_MUXED_ITAG_PRIORITY) {
     const match = formats.find((f) => f.itag === itag && f.has_audio && f.has_video);
-    if (match) return match;
-  }
-
-  // Adaptive 135+140 fallback check (single-stream fallback returns 135 if no muxed exists;
-  // full MSE pairing is handled in Phase 9)
-  const adaptive135 = formats.find((f) => f.itag === 135);
-  const adaptive140 = formats.find((f) => f.itag === 140);
-  if (adaptive135 && adaptive140) {
-    // Prefer any muxed if available below before falling back to video-only
-    const anyMuxed = formats
-      .filter((f) => f.has_audio && f.has_video)
-      .sort((a, b) => effectiveBitrate(b) - effectiveBitrate(a));
-    if (anyMuxed.length > 0) return anyMuxed[0];
-    return adaptive135;
+    pushUnique(match);
   }
 
   const anyMuxed = formats
     .filter((f) => f.has_audio && f.has_video)
     .sort((a, b) => effectiveBitrate(b) - effectiveBitrate(a));
-  if (anyMuxed.length > 0) return anyMuxed[0];
+  for (const m of anyMuxed) pushUnique(m);
 
-  return null;
+  const adaptive135 = formats.find((f) => f.itag === 135);
+  const adaptive140 = formats.find((f) => f.itag === 140);
+  if (adaptive135 && adaptive140) {
+    pushUnique(adaptive135);
+  }
+
+  return out;
+}
+
+export function selectFormat<T extends MinimalFormat>(
+  allFormats: T[],
+  mode: ResolveMode,
+): T | null {
+  return selectFormatCandidates(allFormats, mode)[0] ?? null;
 }
 
 export function cleanMimeType(rawMime: string): string {
-  // e.g. 'audio/webm; codecs="opus"' -> keep clean mime type
   return rawMime.trim();
 }

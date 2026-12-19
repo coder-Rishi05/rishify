@@ -1,6 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  Disc3,
   Heart,
   ListMusic,
   Loader2,
@@ -18,6 +17,7 @@ import { db } from '../../lib/db/schema';
 import { usePlayerStore } from '../../store/player';
 import { useUiStore } from '../../store/ui';
 import { DownloadButton } from '../track/DownloadButton';
+import { TrackArtwork } from '../track/TrackArtwork';
 import { SeekBar } from './SeekBar';
 import { VolumeSlider } from './VolumeSlider';
 
@@ -93,18 +93,14 @@ export function PlayerBar() {
         />
         <div className="h-16 px-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            {currentTrack.artwork ? (
-              <img
+            <div className="h-10 w-10 rounded-md overflow-hidden bg-zinc-900 shrink-0">
+              <TrackArtwork
                 src={currentTrack.artwork}
                 alt={currentTrack.title}
-                referrerPolicy="no-referrer"
-                className="h-10 w-10 rounded-md object-cover shrink-0 bg-zinc-900"
+                unavailable={currentTrack.unavailable}
+                iconClassName="h-5 w-5 text-zinc-600"
               />
-            ) : (
-              <div className="h-10 w-10 rounded-md bg-zinc-900 flex items-center justify-center shrink-0">
-                <Disc3 className="h-5 w-5 text-zinc-600" />
-              </div>
-            )}
+            </div>
             <div className="min-w-0">
               <p className="text-sm font-medium text-white truncate">{currentTrack.title}</p>
               <p className="text-xs text-zinc-400 truncate">
@@ -166,18 +162,14 @@ export function PlayerBar() {
       <footer className="hidden lg:grid fixed inset-x-0 bottom-0 z-40 h-[88px] grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(200px,1fr)] items-center gap-4 border-t border-white/10 bg-[#0a0a0a]/95 backdrop-blur px-5">
         {/* Left: Art + Metadata */}
         <div className="flex items-center gap-3.5 min-w-0">
-          {currentTrack.artwork ? (
-            <img
+          <div className="h-14 w-14 rounded-lg overflow-hidden bg-zinc-900 border border-white/10 shrink-0">
+            <TrackArtwork
               src={currentTrack.artwork}
               alt={currentTrack.title}
-              referrerPolicy="no-referrer"
-              className="h-14 w-14 rounded-lg object-cover shrink-0 bg-zinc-900 border border-white/10"
+              unavailable={currentTrack.unavailable}
+              iconClassName="h-6 w-6 text-zinc-600"
             />
-          ) : (
-            <div className="h-14 w-14 rounded-lg bg-zinc-900 border border-white/10 flex items-center justify-center shrink-0">
-              <Disc3 className="h-6 w-6 text-zinc-600" />
-            </div>
-          )}
+          </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-white truncate">{currentTrack.title}</p>
             <p className="text-xs text-zinc-400 truncate">{currentTrack.artist}</p>

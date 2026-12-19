@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  Disc3,
   ListMusic,
   Play,
   Plus,
@@ -13,6 +12,7 @@ import { addTrackToPlaylist, createPlaylist } from '../../lib/db/queries';
 import { formatDuration } from '../../lib/format';
 import { usePlayerStore } from '../../store/player';
 import { useUiStore } from '../../store/ui';
+import { TrackArtwork } from '../track/TrackArtwork';
 
 export function QueueDrawer() {
   const { queueOpen, setQueueOpen } = useUiStore();
@@ -128,18 +128,12 @@ export function QueueDrawer() {
                   className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
                 >
                   <div className="relative h-10 w-10 rounded-md overflow-hidden bg-zinc-900 shrink-0">
-                    {track.artwork ? (
-                      <img
-                        src={track.artwork}
-                        alt={track.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Disc3 className="h-4 w-4 text-zinc-600" />
-                      </div>
-                    )}
+                    <TrackArtwork
+                      src={track.artwork}
+                      alt={track.title}
+                      unavailable={isUnavailable}
+                      iconClassName="h-4 w-4 text-zinc-600"
+                    />
                     {!isCurrent && (
                       <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                         <Play className="h-3.5 w-3.5 text-white fill-current" />

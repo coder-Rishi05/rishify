@@ -743,7 +743,7 @@ class AudioEngine {
 
   private async resolvePlayableSource(
     videoId: string,
-    options?: { fresh?: boolean; excludeClients?: string[] },
+    options?: { fresh?: boolean; excludeClients?: string[]; preferMuxed?: boolean },
   ): Promise<{
     streamUrl: string;
     mime: string;
@@ -775,7 +775,7 @@ class AudioEngine {
 
   private async resolveWithBackoff(
     videoId: string,
-    options?: { fresh?: boolean; excludeClients?: string[] },
+    options?: { fresh?: boolean; excludeClients?: string[]; preferMuxed?: boolean },
   ) {
     const backoffs = [200, 400, 800];
     for (let attempt = 0; attempt <= backoffs.length; attempt++) {
@@ -1036,6 +1036,7 @@ class AudioEngine {
         this.recoveryAttempts >= 2 && this.activeClient ? [this.activeClient] : undefined;
       const resolved = await this.resolvePlayableSource(track.id, {
         fresh: true,
+        preferMuxed: true,
         excludeClients,
       });
       if (gen !== this.loadGeneration) {

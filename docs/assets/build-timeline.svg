@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="960" height="220" role="img" aria-label="Rishify Phases 0 to 10 Engineering Timeline">
+  <defs>
+    <linearGradient id="tlBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d110f"/>
+      <stop offset="100%" stop-color="#0a0a0a"/>
+    </linearGradient>
+    <linearGradient id="doneRail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#1ed760"/>
+    </linearGradient>
+    <filter id="tlGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="2" y="2" width="956" height="216" rx="18" fill="url(#tlBg)" stroke="#ffffff" stroke-opacity="0.1"/>
+  <text x="26" y="34" fill="#1ed760" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="1.4">BUILD TIMELINE // PHASES 0–5 SHIPPED • PHASES 6–10 UPCOMING</text>
+
+  <!-- Base Track Rail -->
+  <line x1="65" y1="108" x2="895" y2="108" stroke="#27272a" stroke-width="4" stroke-linecap="round"/>
+  <!-- Completed Rail (P0 -> P5) -->
+  <line x1="65" y1="108" x2="480" y2="108" stroke="url(#doneRail)" stroke-width="4" stroke-linecap="round" filter="url(#tlGlow)"/>
+  <!-- Upcoming Dashed Rail -->
+  <line x1="480" y1="108" x2="895" y2="108" stroke="#1ed760" stroke-opacity="0.3" stroke-width="2" stroke-dasharray="6 6">
+    <animate attributeName="stroke-dashoffset" values="24;0" dur="1.6s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Traveling Signal Pulse along Completed Track -->
+  <circle cx="65" cy="108" r="5" fill="#6ee7b7" filter="url(#tlGlow)">
+    <animate attributeName="cx" values="65;480" dur="2.6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;1;0" dur="2.6s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Nodes 0..5 (Done) -->
+  <!-- P0 -->
+  <g transform="translate(65,108)">
+    <circle r="13" fill="#0d1f15" stroke="#1ed760" stroke-width="2.5"/>
+    <text y="4" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="10" font-weight="700">P0</text>
+    <text y="-24" text-anchor="middle" fill="#e4e4e7" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">Scaffold</text>
+    <text y="32" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="9">DONE</text>
+  </g>
+  <!-- P1 -->
+  <g transform="translate(148,108)">
+    <circle r="13" fill="#0d1f15" stroke="#1ed760" stroke-width="2.5"/>
+    <text y="4" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="10" font-weight="700">P1</text>
+    <text y="-24" text-anchor="middle" fill="#e4e4e7" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">Resolve+206</text>
+    <text y="32" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="9">GATE PASS</text>
+  </g>
+  <!-- P2 -->
+  <g transform="translate(231,108)">
+    <circle r="13" fill="#0d1f15" stroke="#1ed760" stroke-width="2.5"/>
+    <text y="4" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="10" font-weight="700">P2</text>
+    <text y="-24" text-anchor="middle" fill="#e4e4e7" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">Player</text>
+    <text y="32" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="9">DONE</text>
+  </g>
+  <!-- P3 -->
+  <g transform="translate(314,108)">
+    <circle r="13" fill="#0d1f15" stroke="#1ed760" stroke-width="2.5"/>
+    <text y="4" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="10" font-weight="700">P3</text>
+    <text y="-24" text-anchor="middle" fill="#e4e4e7" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">Search+Home</text>
+    <text y="32" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="9">DONE</text>
+  </g>
+  <!-- P4 -->
+  <g transform="translate(397,108)">
+    <circle r="13" fill="#0d1f15" stroke="#1ed760" stroke-width="2.5"/>
+    <text y="4" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="10" font-weight="700">P4</text>
+    <text y="-24" text-anchor="middle" fill="#e4e4e7" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">Library</text>
+    <text y="32" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="9">DONE</text>
+  </g>
+  <!-- P5 -->
+  <g transform="translate(480,108)">
+    <circle r="18" fill="none" stroke="#1ed760" stroke-opacity="0.4" stroke-width="1.5">
+      <animate attributeName="r" values="14;23;14" dur="2s" repeatCount="indefinite"/>
+      <animate attributeName="stroke-opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="14" fill="#1ed760"/>
+    <text y="4" text-anchor="middle" fill="#0a0a0a" font-family="ui-monospace, monospace" font-size="10" font-weight="800">P5</text>
+    <text y="-24" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700">Offline+Eval</text>
+    <text y="34" text-anchor="middle" fill="#1ed760" font-family="ui-monospace, monospace" font-size="9" font-weight="700">CURRENT</text>
+  </g>
+
+  <!-- Nodes 6..10 (Next) -->
+  <g transform="translate(563,108)">
+    <circle r="13" fill="#141416" stroke="#3f3f46" stroke-width="2"/>
+    <text y="4" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="10">P6</text>
+    <text y="-24" text-anchor="middle" fill="#a1a1aa" font-family="system-ui, sans-serif" font-size="10">EQ+DSP</text>
+    <text y="32" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="9">NEXT</text>
+  </g>
+  <g transform="translate(646,108)">
+    <circle r="13" fill="#141416" stroke="#3f3f46" stroke-width="2"/>
+    <text y="4" text-anchor="middle" fill="#71717a" font-family="ui-monospace, monospace" font-size="10">P7</text>
+    <text y="-24" text-anchor="middle" fill="#71717a" font-family="system-ui, sans-serif" font-size="10">Radio+Lyrics</text>
+    <text y="32" text-anchor="middle" fill="#52525b" font-family="ui-monospace, monospace" font-size="9">QUEUED</text>
+  </g>
+  <g transform="translate(729,108)">
+    <circle r="13" fill="#141416" stroke="#3f3f46" stroke-width="2"/>
+    <text y="4" text-anchor="middle" fill="#71717a" font-family="ui-monospace, monospace" font-size="10">P8</text>
+    <text y="-24" text-anchor="middle" fill="#71717a" font-family="system-ui, sans-serif" font-size="10">PWA+SW</text>
+    <text y="32" text-anchor="middle" fill="#52525b" font-family="ui-monospace, monospace" font-size="9">QUEUED</text>
+  </g>
+  <g transform="translate(812,108)">
+    <circle r="13" fill="#141416" stroke="#3f3f46" stroke-width="2"/>
+    <text y="4" text-anchor="middle" fill="#71717a" font-family="ui-monospace, monospace" font-size="10">P9</text>
+    <text y="-24" text-anchor="middle" fill="#71717a" font-family="system-ui, sans-serif" font-size="10">Video</text>
+    <text y="32" text-anchor="middle" fill="#52525b" font-family="ui-monospace, monospace" font-size="9">QUEUED</text>
+  </g>
+  <g transform="translate(895,108)">
+    <circle r="13" fill="#141416" stroke="#3f3f46" stroke-width="2"/>
+    <text y="4" text-anchor="middle" fill="#71717a" font-family="ui-monospace, monospace" font-size="10">P10</text>
+    <text y="-24" text-anchor="middle" fill="#71717a" font-family="system-ui, sans-serif" font-size="10">Ops+KV</text>
+    <text y="32" text-anchor="middle" fill="#52525b" font-family="ui-monospace, monospace" font-size="9">QUEUED</text>
+  </g>
+
+  <text x="26" y="192" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">All Phases 0–5 verified end-to-end in Wrangler (workerd) + Chrome DevTools (online &amp; offline).</text>
+</svg>

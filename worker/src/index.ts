@@ -74,6 +74,23 @@ app.all('/api/*', (c) => {
   return c.json({ error: 'API route not implemented', code: 'NOT_FOUND' }, 404);
 });
 
+app.get('/favicon.ico', async (c) => {
+  if (c.env.ASSETS) {
+    const svgReq = new Request(new URL('/favicon.svg', c.req.url));
+    const assetRes = await c.env.ASSETS.fetch(svgReq);
+    if (assetRes.ok) {
+      return new Response(assetRes.body, {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/svg+xml',
+          'Cache-Control': 'public, max-age=86400',
+        },
+      });
+    }
+  }
+  return c.body(null, 204);
+});
+
 app.all('*', async (c) => {
   if (c.env.ASSETS) {
     return c.env.ASSETS.fetch(c.req.raw);

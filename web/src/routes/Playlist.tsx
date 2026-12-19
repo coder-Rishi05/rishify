@@ -13,6 +13,7 @@ import {
   Shuffle,
   Trash2,
 } from 'lucide-react';
+import { TrackArtwork } from '../components/track/TrackArtwork';
 import { TrackRow } from '../components/track/TrackRow';
 import {
   addTrackToPlaylist,
@@ -78,7 +79,9 @@ export function Playlist() {
 
   const totalSeconds = playlist.tracks.reduce((acc, t) => acc + (t.duration || 0), 0);
   const isPlaying = status === 'playing';
-  const coverArt = playlist.tracks.find((t) => t.artwork)?.artwork;
+  const coverArt = playlist.tracks.find(
+    (t) => t.artwork && !t.unavailable && !unavailableIds[t.id],
+  )?.artwork;
 
   const handleRename = async (e: FormEvent) => {
     e.preventDefault();
@@ -124,16 +127,11 @@ export function Playlist() {
       {/* Playlist Header */}
       <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#161a17] to-[#0d0d0f] p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
         <div className="h-36 w-36 rounded-xl overflow-hidden bg-zinc-900 border border-white/10 shrink-0 flex items-center justify-center">
-          {coverArt ? (
-            <img
-              src={coverArt}
-              alt={playlist.name}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <ListMusic className="h-12 w-12 text-zinc-700" />
-          )}
+          <TrackArtwork
+            src={coverArt}
+            alt={playlist.name}
+            iconClassName="h-12 w-12 text-zinc-700"
+          />
         </div>
 
         <div className="flex-1 min-w-0 space-y-2">

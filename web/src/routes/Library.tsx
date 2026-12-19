@@ -17,6 +17,7 @@ import {
   Shuffle,
   Trash2,
 } from 'lucide-react';
+import { TrackArtwork } from '../components/track/TrackArtwork';
 import { VirtualizedTrackList } from '../components/track/VirtualizedTrackList';
 import { clearRecents, createPlaylist, deletePlaylist } from '../lib/db/queries';
 import { db, type PlaylistRecord } from '../lib/db/schema';
@@ -36,12 +37,9 @@ const CAP_PRESETS = [
 ];
 
 function PlaylistMosaic({ tracks }: { tracks: TrackDTO[] }) {
-  const arts = tracks
-    .map((t) => t.artwork)
-    .filter(Boolean)
-    .slice(0, 4);
+  const validTracks = tracks.filter((t) => t.artwork && !t.unavailable).slice(0, 4);
 
-  if (arts.length === 0) {
+  if (validTracks.length === 0) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-zinc-900">
         <ListMusic className="h-10 w-10 text-zinc-700" />
@@ -49,26 +47,26 @@ function PlaylistMosaic({ tracks }: { tracks: TrackDTO[] }) {
     );
   }
 
-  if (arts.length < 4) {
+  if (validTracks.length < 4) {
     return (
-      <img
-        src={arts[0]}
+      <TrackArtwork
+        src={validTracks[0].artwork}
         alt=""
-        referrerPolicy="no-referrer"
-        className="w-full h-full object-cover"
+        unavailable={validTracks[0].unavailable}
+        iconClassName="h-10 w-10 text-zinc-700"
       />
     );
   }
 
   return (
     <div className="w-full h-full grid grid-cols-2 grid-rows-2">
-      {arts.map((src, i) => (
-        <img
-          key={`${src}-${i}`}
-          src={src}
+      {validTracks.map((t, i) => (
+        <TrackArtwork
+          key={`${t.id}-${i}`}
+          src={t.artwork}
           alt=""
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover"
+          unavailable={t.unavailable}
+          iconClassName="h-5 w-5 text-zinc-700"
         />
       ))}
     </div>
@@ -605,18 +603,12 @@ export function Library() {
                       aria-label={`Play offline track ${item.track.title}`}
                       className="relative h-12 w-12 rounded-lg overflow-hidden bg-zinc-900 shrink-0 disabled:cursor-default cursor-pointer"
                     >
-                      {item.track.artwork ? (
-                        <img
-                          src={item.track.artwork}
-                          alt={item.track.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Disc3 className="h-5 w-5 text-zinc-600" />
-                        </div>
-                      )}
+                      <TrackArtwork
+                        src={item.track.artwork}
+                        alt={item.track.title}
+                        unavailable={item.track.unavailable}
+                        iconClassName="h-5 w-5 text-zinc-600"
+                      />
                     </button>
 
                     <div className="min-w-0 flex-1 space-y-1">

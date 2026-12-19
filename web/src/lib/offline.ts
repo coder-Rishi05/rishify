@@ -211,7 +211,10 @@ export async function downloadTrackForOffline(track: TrackDTO): Promise<void> {
 
       if ((res.status === 403 || res.status === 410) && streamRefreshCount < 2) {
         streamRefreshCount += 1;
-        resolved = await api.resolveStream(track.id, 'audio', { fresh: true });
+        resolved = await api.resolveStream(track.id, 'audio', {
+          fresh: true,
+          preferMuxed: true,
+        });
         streamUrl = resolved.streamUrl;
         continue;
       }

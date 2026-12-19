@@ -88,7 +88,7 @@ export const api = {
   resolveStream: (
     videoId: string,
     mode: 'audio' | 'video' = 'audio',
-    options?: { fresh?: boolean; excludeClients?: string[] },
+    options?: { fresh?: boolean; excludeClients?: string[]; preferMuxed?: boolean },
   ) =>
     request<ResolveResponse>(
       '/api/resolve',
@@ -100,6 +100,7 @@ export const api = {
           mode,
           fresh: options?.fresh,
           excludeClients: options?.excludeClients,
+          preferMuxed: options?.preferMuxed,
         }),
       },
       true,

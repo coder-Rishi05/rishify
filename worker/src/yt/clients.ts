@@ -1,7 +1,7 @@
 import { ClientType, Constants, Innertube, type Types } from 'youtubei.js/cf-worker';
 import { ensureYoutubeJsEvaluator } from './decode';
 
-export type ClientKey = 'tv' | 'android_vr' | 'web_music' | 'web_safari' | 'ios';
+export type ClientKey = 'tv' | 'android_vr' | 'web_music' | 'web_safari' | 'ios' | 'mweb';
 
 export interface ClientSpec {
   key: ClientKey;
@@ -36,7 +36,7 @@ export const CLIENT_ROTATION: readonly ClientSpec[] = [
     userAgent:
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
     supportsOAuth: true,
-    retrievePlayer: false,
+    retrievePlayer: true,
   },
   {
     key: 'web_safari',
@@ -54,24 +54,34 @@ export const CLIENT_ROTATION: readonly ClientSpec[] = [
     supportsOAuth: false,
     retrievePlayer: false,
   },
+  {
+    key: 'mweb',
+    clientType: ClientType.MWEB,
+    innertubeClient: 'MWEB',
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    supportsOAuth: false,
+    retrievePlayer: true,
+  },
 ];
 
 export function getClientRotation(opts: {
   hasPoToken: boolean;
+  hasOAuth?: boolean;
   excludeClients?: string[];
 }): ClientSpec[] {
   const excluded = new Set(opts.excludeClients ?? []);
-  // Without PO_TOKEN, android_vr is cut off by googlevideo past ~768 KiB, so prefer ios
-  // (which streams full tracks cleanly) ahead of android_vr; with PO_TOKEN, keep default order.
-  const orderedKeys: ClientKey[] = opts.hasPoToken
-    ? ['tv', 'android_vr', 'web_music', 'web_safari', 'ios']
-    : ['tv', 'ios', 'android_vr', 'web_music', 'web_safari'];
+  // With PO_TOKEN or YT_OAUTH, keep primary adaptive clients first.
+  // When anonymous, prefer ios -> web_music -> mweb so tracks fall back smoothly to deciphered muxed 18 when adaptive streams are PO-gated past 1 MiB.
+  const orderedKeys: ClientKey[] =
+    opts.hasPoToken || opts.hasOAuth
+      ? ['tv', 'android_vr', 'web_music', 'web_safari', 'ios', 'mweb']
+      : ['tv', 'ios', 'web_music', 'mweb', 'android_vr', 'web_safari'];
 
   const list = orderedKeys
     .map((key) => CLIENT_ROTATION.find((c) => c.key === key)!)
     .filter((c) => !excluded.has(c.key));
 
-  // If all clients were excluded, fall back to full list
   return list.length > 0 ? list : [...CLIENT_ROTATION];
 }
 
@@ -130,7 +140,6 @@ export async function createInnertubeClient(
     const req = new Request(input, init);
     const headers = new Headers(req.headers);
 
-    // Ensure User-Agent matches the active client profile on YouTube requests
     if (!headers.has('User-Agent')) {
       headers.set('User-Agent', opts.spec.userAgent);
     }

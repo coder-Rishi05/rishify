@@ -10,13 +10,19 @@ import {
   type ClientKey,
 } from '../yt/clients';
 import { decipherFormatUrl } from '../yt/decode';
-import { cleanMimeType, selectFormat, type MinimalFormat, type ResolveMode } from '../yt/formats';
+import {
+  cleanMimeType,
+  selectFormatCandidates,
+  type MinimalFormat,
+  type ResolveMode,
+} from '../yt/formats';
 
 interface ResolveBody {
   videoId?: unknown;
   mode?: unknown;
   fresh?: unknown;
   excludeClients?: unknown;
+  preferMuxed?: unknown;
 }
 
 interface CachedResolvedStream {
@@ -32,6 +38,7 @@ interface CachedResolvedStream {
 }
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
+const ADAPTIVE_CUTOFF_PROBE_BYTES = 1_100_000;
 
 function extractUpstreamExpiryMs(urlStr: string): number {
   try {
@@ -62,6 +69,46 @@ function extractContentLength(fmt: MinimalFormat, urlStr: string): number | unde
   return undefined;
 }
 
+function parseTotalFromContentRange(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const match = header.match(/bytes\s+\d+-\d+\/(\d+)/i);
+  if (!match) return undefined;
+  const total = Number(match[1]);
+  return Number.isFinite(total) && total > 0 ? total : undefined;
+}
+
+async function probeRange(
+  url: string,
+  userAgent: string,
+  start: number,
+  end: number,
+): Promise<{ ok: boolean; status: number; total?: number }> {
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'User-Agent': userAgent,
+        Accept: '*/*',
+        Range: `bytes=${start}-${end}`,
+      },
+      redirect: 'follow',
+    });
+    try {
+      await res.body?.cancel();
+    } catch {
+      // ignore stream cancel errors
+    }
+    const total = parseTotalFromContentRange(res.headers.get('Content-Range'));
+    return {
+      ok: res.status === 206 || res.status === 200,
+      status: res.status,
+      total,
+    };
+  } catch {
+    return { ok: false, status: 502 };
+  }
+}
+
 function isRateLimitError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return msg.includes('429') || msg.toLowerCase().includes('too many requests');
@@ -88,14 +135,16 @@ resolveRoute.post('/', async (c) => {
   }
   const mode: ResolveMode = modeRaw;
   const fresh = body.fresh === true;
+  const preferMuxed = body.preferMuxed === true;
   const excludeClients = Array.isArray(body.excludeClients)
     ? body.excludeClients.filter((v): v is string => typeof v === 'string')
     : [];
 
-  const cacheKey = `resolve:v2:${videoId}:${mode}`;
-  let resolved = fresh || excludeClients.length > 0
-    ? null
-    : await getCachedJson<CachedResolvedStream>(cacheKey);
+  const cacheKey = `resolve:v3:${videoId}:${mode}:${preferMuxed ? 'mux' : 'auto'}`;
+  let resolved =
+    fresh || excludeClients.length > 0
+      ? null
+      : await getCachedJson<CachedResolvedStream>(cacheKey);
 
   if (resolved && Date.now() >= resolved.upstreamExpiresAt - 120_000) {
     resolved = null;
@@ -103,8 +152,11 @@ resolveRoute.post('/', async (c) => {
 
   if (!resolved) {
     let lastError = 'No playable format found';
+    const hasPoToken = Boolean(c.env.PO_TOKEN);
+    const hasOAuth = Boolean(c.env.YT_OAUTH);
     const rotation = getClientRotation({
-      hasPoToken: Boolean(c.env.PO_TOKEN),
+      hasPoToken,
+      hasOAuth,
       excludeClients,
     });
 
@@ -133,40 +185,102 @@ resolveRoute.post('/', async (c) => {
           continue;
         }
 
-        const chosen = selectFormat(allFormats, mode);
-        if (!chosen) {
+        const candidates = selectFormatCandidates(allFormats, mode, preferMuxed);
+        if (candidates.length === 0) {
           const msg = `No matching ${mode} format in chain`;
           recordClientAttempt(spec.key, false, msg);
           lastError = msg;
           continue;
         }
 
-        const upstreamUrl = await decipherFormatUrl(
-          chosen,
-          yt.session.player,
-          c.env.PO_TOKEN,
-        );
+        let adaptiveGatedOnClient = false;
 
-        const upstreamExpiresAt = extractUpstreamExpiryMs(upstreamUrl);
-        const len = extractContentLength(chosen, upstreamUrl);
-        const duration = info.basic_info?.duration ?? undefined;
-        const bitrate = chosen.average_bitrate ?? chosen.bitrate ?? 0;
+        for (const candidate of candidates) {
+          const isAdaptiveAudio = candidate.has_audio && !candidate.has_video;
+          if (adaptiveGatedOnClient && isAdaptiveAudio) {
+            continue;
+          }
 
-        resolved = {
-          upstreamUrl,
-          mime: cleanMimeType(chosen.mime_type || (mode === 'audio' ? 'audio/webm' : 'video/mp4')),
-          bitrate,
-          itag: chosen.itag,
-          duration,
-          ua: spec.userAgent,
-          len,
-          upstreamExpiresAt,
-          client: spec.key,
-        };
+          let upstreamUrl: string;
+          try {
+            upstreamUrl = await decipherFormatUrl(
+              candidate,
+              yt.session.player,
+              c.env.PO_TOKEN,
+            );
+          } catch (decErr) {
+            lastError = decErr instanceof Error ? decErr.message : String(decErr);
+            continue;
+          }
+
+          let len = extractContentLength(candidate, upstreamUrl);
+
+          // In anonymous mode without PO_TOKEN/YT_OAUTH, YouTube frequently allows bytes 0-1MB
+          // on adaptive audio-only formats and then 403s at ~1 MiB. Probe past 1 MiB once so we
+          // transparently fall back to muxed 18 (or an un-gated client) before playback stalls.
+          if (
+            mode === 'audio' &&
+            !hasPoToken &&
+            !hasOAuth &&
+            isAdaptiveAudio &&
+            (len === undefined || len > ADAPTIVE_CUTOFF_PROBE_BYTES)
+          ) {
+            const probeOffset =
+              len !== undefined ? Math.min(1_572_864, Math.max(1_048_576, len - 128)) : 1_572_864;
+            const probe = await probeRange(
+              upstreamUrl,
+              spec.userAgent,
+              probeOffset,
+              probeOffset + 127,
+            );
+            if (!probe.ok) {
+              adaptiveGatedOnClient = true;
+              lastError = `Adaptive stream gated at offset ${probeOffset} (${probe.status})`;
+              continue;
+            }
+          }
+
+          // For progressive/muxed streams missing clen (e.g. itag 18), verify range 0-127 and
+          // capture exact total byte length for clean EOF 416 handling and download meters.
+          if (len === undefined) {
+            const headProbe = await probeRange(upstreamUrl, spec.userAgent, 0, 127);
+            if (!headProbe.ok) {
+              lastError = `Stream head probe failed (${headProbe.status})`;
+              continue;
+            }
+            if (headProbe.total) {
+              len = headProbe.total;
+            }
+          }
+
+          const upstreamExpiresAt = extractUpstreamExpiryMs(upstreamUrl);
+          const duration = info.basic_info?.duration ?? undefined;
+          const bitrate = candidate.average_bitrate ?? candidate.bitrate ?? 0;
+
+          resolved = {
+            upstreamUrl,
+            mime: cleanMimeType(
+              candidate.mime_type || (mode === 'audio' ? 'audio/mp4' : 'video/mp4'),
+            ),
+            bitrate,
+            itag: candidate.itag,
+            duration,
+            ua: spec.userAgent,
+            len,
+            upstreamExpiresAt,
+            client: spec.key,
+          };
+          break;
+        }
+
+        if (!resolved) {
+          recordClientAttempt(spec.key, false, lastError);
+          continue;
+        }
 
         recordClientAttempt(spec.key, true);
 
-        const remainingSec = Math.floor((upstreamExpiresAt - Date.now()) / 1000) - 120;
+        const remainingSec = Math.floor((resolved.upstreamExpiresAt - Date.now()) / 1000) - 120;
         const ttl = Math.min(120, Math.max(0, remainingSec));
         if (ttl > 0) {
           await putCachedJson(cacheKey, resolved, ttl, c.executionCtx);

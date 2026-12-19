@@ -3,7 +3,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowDown,
   ArrowUp,
-  Disc3,
   Heart,
   ListPlus,
   ListStart,
@@ -17,6 +16,7 @@ import { formatDuration } from '../../lib/format';
 import { useUiStore } from '../../store/ui';
 import type { TrackDTO } from '../../types/track';
 import { DownloadButton } from './DownloadButton';
+import { TrackArtwork } from './TrackArtwork';
 import { TrackMenu } from './TrackMenu';
 
 interface TrackRowProps {
@@ -99,20 +99,7 @@ export function TrackRow({
 
       {/* Artwork */}
       <div className="h-11 w-11 rounded-md overflow-hidden bg-zinc-900 shrink-0 border border-white/5">
-        {item.artwork ? (
-          <img
-            src={item.artwork}
-            alt={item.title}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Disc3 className="h-5 w-5 text-zinc-700" />
-          </div>
-        )}
+        <TrackArtwork src={item.artwork} alt={item.title} unavailable={item.unavailable} lazy />
       </div>
 
       {/* Title & Artist */}
