@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { SakuraPetals } from '../components/theme/SakuraPetals';
 import { applyThemeToDom, useThemeStore } from '../store/theme';
 
 interface ThemeProviderProps {
@@ -25,6 +26,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     <>
       <div className="rishify-aurora-mesh" aria-hidden="true" />
       <div className="rishify-grain" aria-hidden="true" />
+      <SakuraPetals />
       <div className="relative z-10 h-full">{children}</div>
     </>
   );

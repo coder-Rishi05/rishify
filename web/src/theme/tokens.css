@@ -194,36 +194,36 @@
 }
 
 /* ==========================================================================
-   Theme: Sakura (Pastel light, soft petals)
+   Theme: Sakura (Dark blossom night, falling petals)
    ========================================================================== */
 :root[data-theme="sakura"] {
-  color-scheme: light;
-  --bg-base: #fff1f5;
-  --bg-elev: #fff8fa;
-  --surface: #ffe3ec;
-  --surface-hover: #ffd1e0;
-  --surface-container-high: #fff7fa;
-  --border: #f6c6d6;
-  --text: #3a1f2b;
-  --text-2: #683f50;
-  --text-3: #8c5c70;
-  --accent: #c93268;
-  --accent-hover: #a82555;
-  --on-accent: #ffffff;
-  --accent-2: #4f7356;
-  --danger: #b91c48;
-  --success: #3e6b4a;
-  --scrim: rgba(58, 31, 43, 0.42);
-  --shadow-1: 0 2px 10px rgba(173, 72, 108, 0.09);
-  --shadow-2: 0 14px 36px rgba(173, 72, 108, 0.16);
-  --glow: 0 0 22px rgba(224, 70, 124, 0.22);
+  color-scheme: dark;
+  --bg-base: #160b12;
+  --bg-elev: rgba(32, 16, 26, 0.84);
+  --surface: #2c1624;
+  --surface-hover: #3b1f31;
+  --surface-container-high: #26121f;
+  --border: #522943;
+  --text: #ffeaf1;
+  --text-2: #e5b8c9;
+  --text-3: #b8849a;
+  --accent: #ff7aa8;
+  --accent-hover: #ff99bc;
+  --on-accent: #1d0812;
+  --accent-2: #95c5a3;
+  --danger: #ff5c77;
+  --success: #82cfa0;
+  --scrim: rgba(12, 5, 10, 0.78);
+  --shadow-1: 0 3px 14px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 16px 42px rgba(0, 0, 0, 0.55);
+  --glow: 0 0 28px rgba(255, 122, 168, 0.28);
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
   --radius-xl: 26px;
   --border-width: 1px;
-  --grain-opacity: 0.02;
-  --blur: 16px;
+  --grain-opacity: 0.025;
+  --blur: 18px;
 }
 
 /* ==========================================================================
@@ -368,27 +368,47 @@
 }
 
 :root[data-font="cozy"] {
-  --font-display: "Georgia", "Times New Roman", "Noto Sans Devanagari", serif;
-  --font-body: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, "Noto Sans Devanagari", serif;
+  --font-body: "Nunito", "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 :root[data-font="editorial"] {
-  --font-display: "Georgia", "Palatino Linotype", serif;
+  --font-display: "Instrument Serif", Georgia, "Palatino Linotype", serif;
   --font-body: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 :root[data-font="rounded"] {
-  --font-display: "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
-  --font-body: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-display: "Baloo 2", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
+  --font-body: "Quicksand", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 :root[data-font="pixel"] {
-  --font-display: "JetBrains Mono", ui-monospace, monospace;
-  --font-body: "JetBrains Mono", ui-monospace, monospace;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Press Start 2P", "Silkscreen", ui-monospace, monospace;
+  --font-body: "Silkscreen", "VT323", ui-monospace, monospace;
+  --font-mono: "VT323", "JetBrains Mono", ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+:root[data-font="pixel"] h1,
+:root[data-font="pixel"] h2 {
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+
+:root[data-font="arcade"] {
+  --font-display: "Silkscreen", "Press Start 2P", ui-monospace, monospace;
+  --font-body: "VT323", "Silkscreen", ui-monospace, monospace;
+  --font-mono: "VT323", ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+:root[data-font="arcade"] body {
+  font-size: 1.08rem;
 }
 
 :root[data-font="terminal"] {
@@ -580,6 +600,59 @@
 
 :root[data-theme="signature"] .rishify-aurora-mesh {
   opacity: 0.14;
+}
+
+:root[data-theme="sakura"] .rishify-aurora-mesh {
+  opacity: 0.32;
+  background:
+    radial-gradient(45% 40% at 15% 15%, rgba(255, 122, 168, 0.28), transparent 70%),
+    radial-gradient(40% 35% at 85% 25%, rgba(149, 197, 163, 0.18), transparent 70%),
+    radial-gradient(50% 45% at 50% 90%, rgba(186, 56, 114, 0.24), transparent 72%);
+}
+
+/* Falling Sakura petals (GPU-composited transform + opacity only) */
+.sakura-petals-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 20;
+}
+
+.sakura-petal-fall {
+  position: absolute;
+  top: -40px;
+  will-change: transform;
+  animation-name: sakura-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.sakura-petal-sway {
+  display: block;
+  will-change: transform;
+  animation-name: sakura-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+@keyframes sakura-fall {
+  0% {
+    transform: translate3d(0, -40px, 0);
+  }
+  100% {
+    transform: translate3d(0, calc(100vh + 60px), 0);
+  }
+}
+
+@keyframes sakura-sway {
+  0% {
+    transform: translate3d(calc(var(--sway, 24px) * -1), 0, 0) rotate(var(--rot, 0deg));
+  }
+  100% {
+    transform: translate3d(var(--sway, 24px), 0, 0) rotate(calc(var(--rot, 0deg) + 140deg));
+  }
 }
 
 /* Companion animations */

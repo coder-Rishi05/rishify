@@ -21,7 +21,7 @@
           var s = raw ? JSON.parse(raw) : {};
           var root = document.documentElement;
           var t = s.theme === 'custom' && s.activeCustomPreset ? s.activeCustomPreset.baseTheme : (s.theme || 'signature');
-          var light = t === 'daylight' || t === 'sakura';
+          var light = t === 'daylight';
           root.setAttribute('data-theme', t);
           root.setAttribute('data-font', s.fontPack || 'modern');
           root.setAttribute('data-density', s.density || 'comfortable');

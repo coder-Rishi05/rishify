@@ -12,7 +12,7 @@ export type BuiltInThemeId =
   | 'aurora';
 
 export type ThemeId = BuiltInThemeId | 'custom';
-export type FontPack = 'modern' | 'cozy' | 'editorial' | 'rounded' | 'pixel' | 'terminal';
+export type FontPack = 'modern' | 'cozy' | 'editorial' | 'rounded' | 'pixel' | 'arcade' | 'terminal';
 export type Density = 'compact' | 'comfortable' | 'spacious';
 export type MotionLevel = 'full' | 'reduced' | 'off';
 export type SurfaceStyle = 'solid' | 'glass' | 'pixel';
@@ -126,22 +126,22 @@ export const BUILT_IN_THEMES: readonly ThemeMeta[] = [
   {
     id: 'sakura',
     name: 'Sakura',
-    mood: 'Pastel light, calm petals',
-    isLight: true,
-    bgBase: '#fff1f5',
-    surface: '#ffe3ec',
-    text: '#3a1f2b',
-    accent: '#c93268',
-    accent2: '#4f7356',
+    mood: 'Dark blossom night, falling petals',
+    isLight: false,
+    bgBase: '#160b12',
+    surface: '#2c1624',
+    text: '#ffeaf1',
+    accent: '#ff7aa8',
+    accent2: '#95c5a3',
     defaultFont: 'rounded',
     defaultIcons: 'line',
-    defaultSurface: 'solid',
+    defaultSurface: 'glass',
     defaultCover: 'rounded',
     defaultVisualizer: 'petals',
     defaultRadius: 20,
     defaultBorderWidth: 1,
     defaultGrain: 2,
-    metaThemeColor: '#fff1f5',
+    metaThemeColor: '#160b12',
   },
   {
     id: 'pixel',
@@ -257,7 +257,7 @@ export const CustomThemePresetSchema = z.object({
   grain: z.number().min(0).max(8),
   glow: z.number().min(0).max(100),
   surfaceStyle: z.enum(['solid', 'glass', 'pixel']),
-  fontPack: z.enum(['modern', 'cozy', 'editorial', 'rounded', 'pixel', 'terminal']),
+  fontPack: z.enum(['modern', 'cozy', 'editorial', 'rounded', 'pixel', 'arcade', 'terminal']),
   density: z.enum(['compact', 'comfortable', 'spacious']),
   coverShape: z.enum(['rounded', 'square', 'vinyl']),
   visualizerStyle: z.enum(['bars', 'wave', 'circular', 'pixel', 'matrix', 'petals', 'off']),
@@ -267,10 +267,11 @@ export type CustomThemePreset = z.infer<typeof CustomThemePresetSchema>;
 
 export const FONT_PACKS: Array<{ id: FontPack; label: string; desc: string }> = [
   { id: 'modern', label: 'Modern', desc: 'Plus Jakarta Sans + Inter + JetBrains Mono' },
-  { id: 'cozy', label: 'Cozy', desc: 'Warm serif display + clean sans' },
-  { id: 'editorial', label: 'Editorial', desc: 'Classic serif display + Inter' },
-  { id: 'rounded', label: 'Rounded', desc: 'Soft rounded display & body' },
-  { id: 'pixel', label: 'Pixel', desc: 'Crisp arcade monospace' },
+  { id: 'cozy', label: 'Cozy', desc: 'Fraunces serif + Nunito warm sans' },
+  { id: 'editorial', label: 'Editorial', desc: 'Instrument Serif + Inter' },
+  { id: 'rounded', label: 'Rounded', desc: 'Baloo 2 + Quicksand soft rounded' },
+  { id: 'pixel', label: 'Pixel (8-bit)', desc: 'Press Start 2P + Silkscreen + VT323' },
+  { id: 'arcade', label: 'Arcade CRT', desc: 'Silkscreen headings + VT323 retro body' },
   { id: 'terminal', label: 'Terminal', desc: 'JetBrains Mono everywhere' },
 ];
 
