@@ -71,12 +71,13 @@ export function getClientRotation(opts: {
   excludeClients?: string[];
 }): ClientSpec[] {
   const excluded = new Set(opts.excludeClients ?? []);
-  // With PO_TOKEN or YT_OAUTH, keep primary adaptive clients first.
-  // When anonymous, prefer ios -> web_music -> mweb so tracks fall back smoothly to deciphered muxed 18 when adaptive streams are PO-gated past 1 MiB.
+  // Always try lightweight zero-player clients first on Workers so we avoid
+  // downloading and AST-interpreting YouTube's 2.5MB base.js player script (which triggers CF error 1102).
+  // Fall back to player-based clients only if lightweight clients return no playable format.
   const orderedKeys: ClientKey[] =
     opts.hasPoToken || opts.hasOAuth
-      ? ['tv', 'android_vr', 'web_music', 'web_safari', 'ios', 'mweb']
-      : ['tv', 'ios', 'web_music', 'mweb', 'android_vr', 'web_safari'];
+      ? ['ios', 'web_safari', 'mweb', 'android_vr', 'web_music', 'tv']
+      : ['ios', 'web_safari', 'mweb', 'android_vr', 'web_music', 'tv'];
 
   const list = orderedKeys
     .map((key) => CLIENT_ROTATION.find((c) => c.key === key)!)
@@ -130,10 +131,18 @@ export interface CreateClientOptions {
   ytOAuth?: string;
 }
 
+const innertubeCache = new Map<string, Promise<Innertube>>();
+
 export async function createInnertubeClient(
   opts: CreateClientOptions,
 ): Promise<Innertube> {
   ensureYoutubeJsEvaluator();
+
+  const cacheKey = `${opts.spec.key}:${opts.poToken ? 'pot' : 'nopot'}:${opts.ytOAuth ? 'oa' : 'nooa'}`;
+  const cached = innertubeCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
 
   const useOAuth = Boolean(opts.ytOAuth && opts.spec.supportsOAuth);
   const customFetch: typeof fetch = async (input, init) => {
@@ -154,11 +163,18 @@ export async function createInnertubeClient(
     return fetch(new Request(req, { headers }));
   };
 
-  return Innertube.create({
+  const promise = Innertube.create({
     client_type: opts.spec.clientType,
     po_token: opts.poToken || undefined,
     retrieve_player: opts.spec.retrievePlayer,
     generate_session_locally: true,
     fetch: customFetch,
   });
+
+  innertubeCache.set(cacheKey, promise);
+  promise.catch(() => {
+    innertubeCache.delete(cacheKey);
+  });
+
+  return promise;
 }

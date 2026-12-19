@@ -106,7 +106,7 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
         onClick={() => setOpen((v) => !v)}
         aria-label={`More actions for ${track.title}`}
         aria-expanded={open}
-        className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+        className="p-1.5 rounded-lg text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
       >
         <MoreHorizontal className="h-4 w-4" />
       </button>
@@ -114,10 +114,10 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-xl border border-white/10 bg-[#18181b] shadow-2xl py-1.5 text-xs text-zinc-200"
+          className="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl py-1.5 text-xs text-[var(--text)]"
         >
           {feedback ? (
-            <div className="px-3 py-2.5 flex items-center gap-2 text-[#1ed760] font-medium">
+            <div className="px-3 py-2.5 flex items-center gap-2 text-[var(--accent)] font-medium">
               <Check className="h-3.5 w-3.5" />
               <span>{feedback}</span>
             </div>
@@ -132,9 +132,9 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                       playNextInQueue(track);
                       flashAndClose('Playing next');
                     }}
-                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                    className="w-full px-3 py-2 text-left hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
                   >
-                    <ListStart className="h-3.5 w-3.5 text-zinc-400" />
+                    <ListStart className="h-3.5 w-3.5 text-[var(--text-2)]" />
                     <span>Play next</span>
                   </button>
 
@@ -145,9 +145,9 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                       enqueue(track);
                       flashAndClose('Added to queue');
                     }}
-                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                    className="w-full px-3 py-2 text-left hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
                   >
-                    <ListPlus className="h-3.5 w-3.5 text-zinc-400" />
+                    <ListPlus className="h-3.5 w-3.5 text-[var(--text-2)]" />
                     <span>Add to queue</span>
                   </button>
 
@@ -158,9 +158,9 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                       void playRadio(track);
                       flashAndClose('Starting Radio');
                     }}
-                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                    className="w-full px-3 py-2 text-left hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
                   >
-                    <Radio className="h-3.5 w-3.5 text-[#1ed760]" />
+                    <Radio className="h-3.5 w-3.5 text-[var(--accent)]" />
                     <span>Start Radio</span>
                   </button>
 
@@ -171,9 +171,9 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                       setOpen(false);
                       navigate(`/video/${encodeURIComponent(track.id)}`);
                     }}
-                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                    className="w-full px-3 py-2 text-left hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
                   >
-                    <Film className="h-3.5 w-3.5 text-zinc-400" />
+                    <Film className="h-3.5 w-3.5 text-[var(--text-2)]" />
                     <span>Watch video</span>
                   </button>
                 </>
@@ -186,11 +186,11 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                   const next = await toggleFavorite(track);
                   flashAndClose(next ? 'Added to Favorites' : 'Removed from Favorites');
                 }}
-                className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                className="w-full px-3 py-2 text-left hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
               >
                 <Heart
                   className={`h-3.5 w-3.5 ${
-                    isFav ? 'text-[#1ed760] fill-[#1ed760]' : 'text-zinc-400'
+                    isFav ? 'text-[var(--accent)] fill-[#1ed760]' : 'text-[var(--text-2)]'
                   }`}
                 />
                 <span>{isFav ? 'Remove from Favorites' : 'Save to Favorites'}</span>
@@ -216,7 +216,7 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                       );
                     }
                   }}
-                  className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full px-3 py-2 text-left hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
                 >
                   {offlineMeta?.status === 'downloading' ? (
                     <>
@@ -230,7 +230,7 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                     </>
                   ) : (
                     <>
-                      <ArrowDownToLine className="h-3.5 w-3.5 text-[#1ed760]" />
+                      <ArrowDownToLine className="h-3.5 w-3.5 text-[var(--accent)]" />
                       <span>
                         {offlineMeta?.status === 'partial'
                           ? 'Resume offline download'
@@ -242,18 +242,18 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
               )}
 
               {isPlayable && (
-                <div className="border-t border-white/10 my-1 pt-1">
+                <div className="border-t border-[var(--border)] my-1 pt-1">
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => setShowPlaylists((v) => !v)}
-                    className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center justify-between cursor-pointer"
+                    className="w-full px-3 py-2 text-left hover:bg-[var(--surface)] flex items-center justify-between cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
-                      <ListMusic className="h-3.5 w-3.5 text-zinc-400" />
+                      <ListMusic className="h-3.5 w-3.5 text-[var(--text-2)]" />
                       <span>Add to playlist</span>
                     </span>
-                    <span className="text-[10px] text-zinc-500">{showPlaylists ? '−' : '+'}</span>
+                    <span className="text-[10px] text-[var(--text-3)]">{showPlaylists ? '−' : '+'}</span>
                   </button>
 
                   {showPlaylists && (
@@ -267,7 +267,7 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                             const { added } = await addTrackToPlaylist(pl.id, track);
                             flashAndClose(added ? `Added to ${pl.name}` : `Already in ${pl.name}`);
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-white/10 truncate text-zinc-300 cursor-pointer"
+                          className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--surface)] truncate text-[var(--text-2)] cursor-pointer"
                         >
                           {pl.name}
                         </button>
@@ -279,12 +279,12 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                           value={newPlaylistName}
                           onChange={(e) => setNewPlaylistName(e.target.value)}
                           placeholder="New playlist..."
-                          className="flex-1 min-w-0 rounded-lg bg-[#0a0a0a] border border-white/10 px-2 py-1 text-[11px] text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1ed760]"
+                          className="flex-1 min-w-0 rounded-lg bg-[var(--bg-base)] border border-[var(--border)] px-2 py-1 text-[11px] text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)]"
                         />
                         <button
                           type="submit"
                           aria-label="Create playlist and add track"
-                          className="p-1 rounded-lg bg-[#1ed760] text-black hover:bg-[#3be477] cursor-pointer"
+                          className="p-1 rounded-lg bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -302,7 +302,7 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                     onRemoveFromPlaylist();
                     setOpen(false);
                   }}
-                  className="w-full px-3 py-2 text-left hover:bg-rose-500/15 text-rose-300 flex items-center gap-2.5 cursor-pointer border-t border-white/10 mt-1"
+                  className="w-full px-3 py-2 text-left hover:bg-rose-500/15 text-rose-300 flex items-center gap-2.5 cursor-pointer border-t border-[var(--border)] mt-1"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Remove from playlist</span>
@@ -317,7 +317,7 @@ export function TrackMenu({ track, onRemoveFromPlaylist }: TrackMenuProps) {
                     setTrackUnavailable(track, false);
                     flashAndClose('Cleared unavailable flag');
                   }}
-                  className="w-full px-3 py-2 text-left hover:bg-white/10 text-amber-300 flex items-center gap-2.5 cursor-pointer border-t border-white/10 mt-1"
+                  className="w-full px-3 py-2 text-left hover:bg-[var(--surface)] text-amber-300 flex items-center gap-2.5 cursor-pointer border-t border-[var(--border)] mt-1"
                 >
                   <Ban className="h-3.5 w-3.5" />
                   <span>Retry track availability</span>

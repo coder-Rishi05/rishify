@@ -16,7 +16,9 @@ import {
   ShieldCheck,
   Shuffle,
   Trash2,
+  Youtube,
 } from 'lucide-react';
+import { ImportYouTubePlaylistModal } from '../components/playlist/ImportYouTubePlaylistModal';
 import { TrackArtwork } from '../components/track/TrackArtwork';
 import { VirtualizedTrackList } from '../components/track/VirtualizedTrackList';
 import { clearRecents, createPlaylist, deletePlaylist } from '../lib/db/queries';
@@ -41,8 +43,8 @@ function PlaylistMosaic({ tracks }: { tracks: TrackDTO[] }) {
 
   if (validTracks.length === 0) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-zinc-900">
-        <ListMusic className="h-10 w-10 text-zinc-700" />
+      <div className="w-full h-full flex items-center justify-center bg-[var(--surface)]">
+        <ListMusic className="h-10 w-10 text-[var(--text-3)]" />
       </div>
     );
   }
@@ -53,7 +55,7 @@ function PlaylistMosaic({ tracks }: { tracks: TrackDTO[] }) {
         src={validTracks[0].artwork}
         alt=""
         unavailable={validTracks[0].unavailable}
-        iconClassName="h-10 w-10 text-zinc-700"
+        iconClassName="h-10 w-10 text-[var(--text-3)]"
       />
     );
   }
@@ -66,7 +68,7 @@ function PlaylistMosaic({ tracks }: { tracks: TrackDTO[] }) {
           src={t.artwork}
           alt=""
           unavailable={t.unavailable}
-          iconClassName="h-5 w-5 text-zinc-700"
+          iconClassName="h-5 w-5 text-[var(--text-3)]"
         />
       ))}
     </div>
@@ -85,6 +87,7 @@ export function Library() {
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [creating, setCreating] = useState(false);
+  const [importingYt, setImportingYt] = useState(false);
 
   const playlists = useLiveQuery(
     () => db.playlists.orderBy('updatedAt').reverse().toArray(),
@@ -170,29 +173,39 @@ export function Library() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Your Library</h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">Your Library</h1>
+          <p className="text-xs text-[var(--text-2)] mt-0.5">
             Local snapshots &amp; IndexedDB offline vault — survives hard reload and zero network.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setCreating((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-full bg-[#1ed760] hover:bg-[#3be477] text-black font-semibold text-xs px-4 py-2 transition-colors cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          <span>New Playlist</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setImportingYt(true)}
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] text-[var(--text)] font-semibold text-xs px-4 py-2 transition-colors cursor-pointer"
+          >
+            <Youtube className="h-4 w-4 text-red-400" />
+            <span>Import YouTube</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setCreating((v) => !v)}
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs px-4 py-2 transition-colors cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>New Playlist</span>
+          </button>
+        </div>
       </div>
 
       {creating && (
         <form
           onSubmit={handleCreatePlaylist}
-          className="rounded-2xl border border-white/10 bg-[#141414] p-4 flex flex-col sm:flex-row items-stretch sm:items-end gap-3"
+          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col sm:flex-row items-stretch sm:items-end gap-3"
         >
           <div className="flex-1 space-y-1">
-            <label htmlFor="new-playlist-name" className="block text-xs text-zinc-400">
+            <label htmlFor="new-playlist-name" className="block text-xs text-[var(--text-2)]">
               Playlist Name
             </label>
             <input
@@ -203,11 +216,11 @@ export function Library() {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="e.g. Late Night Synth"
-              className="w-full rounded-xl bg-[#0a0a0a] border border-white/10 px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#1ed760]"
+              className="w-full rounded-xl bg-[var(--bg-base)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
           <div className="flex-1 space-y-1">
-            <label htmlFor="new-playlist-desc" className="block text-xs text-zinc-400">
+            <label htmlFor="new-playlist-desc" className="block text-xs text-[var(--text-2)]">
               Description (optional)
             </label>
             <input
@@ -216,20 +229,20 @@ export function Library() {
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
               placeholder="Mood or notes"
-              className="w-full rounded-xl bg-[#0a0a0a] border border-white/10 px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#1ed760]"
+              className="w-full rounded-xl bg-[var(--bg-base)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="rounded-xl bg-[#1ed760] hover:bg-[#3be477] text-black font-semibold text-xs px-4 py-2.5 cursor-pointer"
+              className="rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs px-4 py-2.5 cursor-pointer"
             >
               Create
             </button>
             <button
               type="button"
               onClick={() => setCreating(false)}
-              className="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-zinc-300 px-3.5 py-2.5 cursor-pointer"
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] text-xs text-[var(--text-2)] px-3.5 py-2.5 cursor-pointer"
             >
               Cancel
             </button>
@@ -246,8 +259,8 @@ export function Library() {
           onClick={() => setTab('playlists')}
           className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'playlists'
-              ? 'bg-[#1ed760] text-black'
-              : 'bg-[#18181b] text-zinc-300 hover:bg-white/10 border border-white/10'
+              ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+              : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)] border border-[var(--border)]'
           }`}
         >
           <ListMusic className="h-3.5 w-3.5" />
@@ -261,8 +274,8 @@ export function Library() {
           onClick={() => setTab('favorites')}
           className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'favorites'
-              ? 'bg-[#1ed760] text-black'
-              : 'bg-[#18181b] text-zinc-300 hover:bg-white/10 border border-white/10'
+              ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+              : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)] border border-[var(--border)]'
           }`}
         >
           <Heart className="h-3.5 w-3.5" />
@@ -276,8 +289,8 @@ export function Library() {
           onClick={() => setTab('recents')}
           className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'recents'
-              ? 'bg-[#1ed760] text-black'
-              : 'bg-[#18181b] text-zinc-300 hover:bg-white/10 border border-white/10'
+              ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+              : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)] border border-[var(--border)]'
           }`}
         >
           <Clock className="h-3.5 w-3.5" />
@@ -291,8 +304,8 @@ export function Library() {
           onClick={() => setTab('downloads')}
           className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'downloads'
-              ? 'bg-[#1ed760] text-black'
-              : 'bg-[#18181b] text-zinc-300 hover:bg-white/10 border border-white/10'
+              ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+              : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)] border border-[var(--border)]'
           }`}
         >
           <ArrowDownToLine className="h-3.5 w-3.5" />
@@ -304,10 +317,10 @@ export function Library() {
       {activeTab === 'playlists' && (
         <>
           {playlists && playlists.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/10 bg-[#141414]/60 p-10 text-center space-y-3">
-              <Disc3 className="h-10 w-10 text-zinc-700 mx-auto" />
-              <p className="text-sm font-medium text-white">No playlists yet</p>
-              <p className="text-xs text-zinc-500">
+            <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/60 p-10 text-center space-y-3">
+              <Disc3 className="h-10 w-10 text-[var(--text-3)] mx-auto" />
+              <p className="text-sm font-medium text-[var(--text)]">No playlists yet</p>
+              <p className="text-xs text-[var(--text-3)]">
                 Create a playlist or add tracks from any Search result menu.
               </p>
             </div>
@@ -325,9 +338,9 @@ export function Library() {
                       navigate(`/playlist/${pl.id}`);
                     }
                   }}
-                  className="group rounded-xl border border-white/10 bg-[#141414] hover:bg-[#1b1b1b] p-3.5 transition-colors cursor-pointer"
+                  className="group rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] p-3.5 transition-colors cursor-pointer"
                 >
-                  <div className="relative w-full aspect-square rounded-lg overflow-hidden mb-3 bg-zinc-900">
+                  <div className="relative w-full aspect-square rounded-lg overflow-hidden mb-3 bg-[var(--surface)]">
                     <PlaylistMosaic tracks={pl.tracks} />
                     {pl.tracks.length > 0 && (
                       <button
@@ -337,7 +350,7 @@ export function Library() {
                           e.stopPropagation();
                           handlePlayPlaylist(pl);
                         }}
-                        className="absolute right-2.5 bottom-2.5 h-10 w-10 rounded-full bg-[#1ed760] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                        className="absolute right-2.5 bottom-2.5 h-10 w-10 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-xl opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
                       >
                         <Play className="h-4 w-4 fill-current ml-0.5" />
                       </button>
@@ -346,8 +359,18 @@ export function Library() {
 
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{pl.name}</p>
-                      <p className="text-xs text-zinc-400 truncate mt-0.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-sm font-semibold text-[var(--text)] truncate">{pl.name}</p>
+                        {pl.source === 'youtube' && (
+                          <span
+                            title="Imported from YouTube"
+                            className="inline-flex items-center rounded bg-red-500/15 border border-red-500/30 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-red-300 shrink-0"
+                          >
+                            YT
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[var(--text-2)] truncate mt-0.5">
                         {pl.tracks.length} {pl.tracks.length === 1 ? 'track' : 'tracks'}
                       </p>
                     </div>
@@ -358,7 +381,7 @@ export function Library() {
                         e.stopPropagation();
                         if (pl.id !== undefined) void deletePlaylist(pl.id);
                       }}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      className="p-1.5 rounded-lg text-[var(--text-3)] hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -378,7 +401,7 @@ export function Library() {
               <button
                 type="button"
                 onClick={() => void playQueue(favTracks, 0)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#1ed760] hover:bg-[#3be477] text-black font-semibold text-xs px-4 py-2 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs px-4 py-2 cursor-pointer"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>Play Favorites</span>
@@ -389,7 +412,7 @@ export function Library() {
                   toggleShuffle();
                   void playQueue(favTracks, 0);
                 }}
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200 text-xs px-4 py-2 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] text-[var(--text)] text-xs px-4 py-2 cursor-pointer"
               >
                 <Shuffle className="h-3.5 w-3.5" />
                 <span>Shuffle</span>
@@ -398,10 +421,10 @@ export function Library() {
           )}
 
           {favTracks.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/10 bg-[#141414]/60 p-10 text-center space-y-2">
-              <Heart className="h-8 w-8 text-zinc-700 mx-auto" />
-              <p className="text-sm font-medium text-white">No favorite tracks yet</p>
-              <p className="text-xs text-zinc-500">
+            <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/60 p-10 text-center space-y-2">
+              <Heart className="h-8 w-8 text-[var(--text-3)] mx-auto" />
+              <p className="text-sm font-medium text-[var(--text)]">No favorite tracks yet</p>
+              <p className="text-xs text-[var(--text-3)]">
                 Click the heart icon on any track row or player bar to save it here.
               </p>
             </div>
@@ -427,7 +450,7 @@ export function Library() {
               <button
                 type="button"
                 onClick={() => void playQueue(recentTracks, 0)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#1ed760] hover:bg-[#3be477] text-black font-semibold text-xs px-4 py-2 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs px-4 py-2 cursor-pointer"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>Play Recents</span>
@@ -435,7 +458,7 @@ export function Library() {
               <button
                 type="button"
                 onClick={() => void clearRecents()}
-                className="text-xs text-zinc-400 hover:text-rose-400 cursor-pointer"
+                className="text-xs text-[var(--text-2)] hover:text-rose-400 cursor-pointer"
               >
                 Clear history
               </button>
@@ -443,10 +466,10 @@ export function Library() {
           )}
 
           {recentTracks.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/10 bg-[#141414]/60 p-10 text-center space-y-2">
-              <Clock className="h-8 w-8 text-zinc-700 mx-auto" />
-              <p className="text-sm font-medium text-white">No playback history yet</p>
-              <p className="text-xs text-zinc-500">
+            <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/60 p-10 text-center space-y-2">
+              <Clock className="h-8 w-8 text-[var(--text-3)] mx-auto" />
+              <p className="text-sm font-medium text-[var(--text)]">No playback history yet</p>
+              <p className="text-xs text-[var(--text-3)]">
                 Tracks you play are snapshotted here automatically for offline browsing.
               </p>
             </div>
@@ -468,15 +491,15 @@ export function Library() {
       {activeTab === 'downloads' && (
         <div className="space-y-6">
           {/* Storage Meter Card */}
-          <section className="rounded-2xl border border-white/10 bg-[#141414] p-5 space-y-4">
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-[#1ed760]/15 border border-[#1ed760]/30 flex items-center justify-center text-[#1ed760]">
+                <div className="h-9 w-9 rounded-xl bg-[var(--accent)]/15 border border-[var(--accent)]/30 flex items-center justify-center text-[var(--accent)]">
                   <HardDrive className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-semibold text-white">Offline Storage Vault</h2>
-                  <p className="text-xs text-zinc-400">
+                  <h2 className="text-sm font-semibold text-[var(--text)]">Offline Storage Vault</h2>
+                  <p className="text-xs text-[var(--text-2)]">
                     {formatBytes(offlineBytes)} used of {formatBytes(capBytes)} cap ({capPct}%)
                     {browserQuota ? ` · Browser quota ${formatBytes(browserQuota)}` : ''}
                   </p>
@@ -485,7 +508,7 @@ export function Library() {
 
               <div className="flex flex-wrap items-center gap-2">
                 {persisted ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1ed760]/30 bg-[#1ed760]/10 px-3 py-1 text-[11px] font-medium text-[#1ed760]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-1 text-[11px] font-medium text-[var(--accent)]">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     <span>Persistent Storage</span>
                   </span>
@@ -493,9 +516,9 @@ export function Library() {
                   <button
                     type="button"
                     onClick={() => void requestPersist()}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-1 text-[11px] text-zinc-200 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] px-3 py-1 text-[11px] text-[var(--text)] cursor-pointer"
                   >
-                    <ShieldCheck className="h-3.5 w-3.5 text-zinc-400" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-[var(--text-2)]" />
                     <span>Request Persistent Storage</span>
                   </button>
                 )}
@@ -519,17 +542,17 @@ export function Library() {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={capPct}
-              className="w-full h-2.5 rounded-full bg-white/10 overflow-hidden"
+              className="w-full h-2.5 rounded-full bg-[var(--surface)] overflow-hidden"
             >
               <div
-                className="h-full bg-[#1ed760] transition-[width] duration-300"
+                className="h-full bg-[var(--accent)] transition-[width] duration-300"
                 style={{ width: `${capPct}%` }}
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-zinc-500 mr-1">LRU Cap:</span>
+                <span className="text-[var(--text-3)] mr-1">LRU Cap:</span>
                 {CAP_PRESETS.map((preset) => {
                   const active = capBytes === preset.bytes;
                   return (
@@ -539,8 +562,8 @@ export function Library() {
                       onClick={() => void setCapBytes(preset.bytes)}
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#1ed760] text-black'
-                          : 'bg-white/5 text-zinc-300 hover:bg-white/10'
+                          ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                          : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)]'
                       }`}
                     >
                       {preset.label}
@@ -550,7 +573,7 @@ export function Library() {
               </div>
 
               {browserUsage !== undefined && (
-                <span className="text-[11px] text-zinc-500">
+                <span className="text-[11px] text-[var(--text-3)]">
                   Origin IndexedDB usage: {formatBytes(browserUsage)}
                 </span>
               )}
@@ -562,7 +585,7 @@ export function Library() {
               <button
                 type="button"
                 onClick={() => void playQueue(completedOfflineTracks, 0)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#1ed760] hover:bg-[#3be477] text-black font-semibold text-xs px-4 py-2 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs px-4 py-2 cursor-pointer"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>Play Downloaded ({completedOfflineTracks.length})</span>
@@ -571,10 +594,10 @@ export function Library() {
           )}
 
           {!offlineItems || offlineItems.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/10 bg-[#141414]/60 p-10 text-center space-y-2">
-              <ArrowDownToLine className="h-8 w-8 text-zinc-700 mx-auto" />
-              <p className="text-sm font-medium text-white">No offline downloads yet</p>
-              <p className="text-xs text-zinc-500">
+            <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/60 p-10 text-center space-y-2">
+              <ArrowDownToLine className="h-8 w-8 text-[var(--text-3)] mx-auto" />
+              <p className="text-sm font-medium text-[var(--text)]">No offline downloads yet</p>
+              <p className="text-xs text-[var(--text-3)]">
                 Click the download button on any track, playlist, or player bar to cache it locally.
               </p>
             </div>
@@ -592,8 +615,8 @@ export function Library() {
                     key={item.trackId}
                     className={`rounded-xl border p-3.5 flex items-center gap-3.5 transition-colors ${
                       isActive
-                        ? 'border-[#1ed760]/40 bg-[#18211b]'
-                        : 'border-white/10 bg-[#141414]'
+                        ? 'border-[var(--accent)]/40 bg-[var(--surface-hover)]'
+                        : 'border-[var(--border)] bg-[var(--surface)]'
                     }`}
                   >
                     <button
@@ -601,13 +624,13 @@ export function Library() {
                       disabled={item.status !== 'complete'}
                       onClick={() => void playTrack(item.track)}
                       aria-label={`Play offline track ${item.track.title}`}
-                      className="relative h-12 w-12 rounded-lg overflow-hidden bg-zinc-900 shrink-0 disabled:cursor-default cursor-pointer"
+                      className="relative h-12 w-12 rounded-lg overflow-hidden bg-[var(--surface)] shrink-0 disabled:cursor-default cursor-pointer"
                     >
                       <TrackArtwork
                         src={item.track.artwork}
                         alt={item.track.title}
                         unavailable={item.track.unavailable}
-                        iconClassName="h-5 w-5 text-zinc-600"
+                        iconClassName="h-5 w-5 text-[var(--text-3)]"
                       />
                     </button>
 
@@ -615,13 +638,13 @@ export function Library() {
                       <div className="flex items-center gap-2 min-w-0">
                         <p
                           className={`text-sm font-medium truncate ${
-                            isActive ? 'text-[#1ed760]' : 'text-white'
+                            isActive ? 'text-[var(--accent)]' : 'text-[var(--text)]'
                           }`}
                         >
                           {item.track.title}
                         </p>
                         {item.status === 'complete' && (
-                          <span className="inline-flex items-center gap-1 rounded bg-[#1ed760]/15 border border-[#1ed760]/30 px-1.5 py-0.5 text-[10px] font-medium text-[#1ed760] shrink-0">
+                          <span className="inline-flex items-center gap-1 rounded bg-[var(--accent)]/15 border border-[var(--accent)]/30 px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent)] shrink-0">
                             <CheckCircle2 className="h-3 w-3" />
                             <span>Downloaded</span>
                           </span>
@@ -632,7 +655,7 @@ export function Library() {
                           </span>
                         )}
                         {item.status === 'downloading' && (
-                          <span className="rounded bg-[#1ed760]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#1ed760] shrink-0">
+                          <span className="rounded bg-[var(--accent)]/15 px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent)] shrink-0">
                             Downloading · {pct}%
                           </span>
                         )}
@@ -643,7 +666,7 @@ export function Library() {
                         )}
                       </div>
 
-                      <p className="text-xs text-zinc-400 truncate">
+                      <p className="text-xs text-[var(--text-2)] truncate">
                         {item.track.artist}
                         {item.totalBytes > 0
                           ? ` · ${formatBytes(item.downloadedBytes)} / ${formatBytes(item.totalBytes)}`
@@ -654,10 +677,10 @@ export function Library() {
                       </p>
 
                       {(item.status === 'downloading' || item.status === 'partial') && (
-                        <div className="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+                        <div className="w-full h-1 rounded-full bg-[var(--surface)] overflow-hidden">
                           <div
                             className={`h-full transition-[width] ${
-                              item.status === 'partial' ? 'bg-amber-400' : 'bg-[#1ed760]'
+                              item.status === 'partial' ? 'bg-amber-400' : 'bg-[var(--accent)]'
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -671,7 +694,7 @@ export function Library() {
                           type="button"
                           onClick={() => void playTrack(item.track)}
                           aria-label={`Play ${item.track.title}`}
-                          className="p-2 rounded-full bg-[#1ed760] hover:bg-[#3be477] text-black cursor-pointer"
+                          className="p-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] cursor-pointer"
                         >
                           <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
                         </button>
@@ -682,7 +705,7 @@ export function Library() {
                           type="button"
                           onClick={() => pauseDownload(item.trackId)}
                           aria-label={`Pause download ${item.track.title}`}
-                          className="p-2 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-amber-300 cursor-pointer"
+                          className="p-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] text-amber-300 cursor-pointer"
                         >
                           <Pause className="h-4 w-4" />
                         </button>
@@ -693,7 +716,7 @@ export function Library() {
                           type="button"
                           onClick={() => void startDownload(item.track)}
                           aria-label={`Resume download ${item.track.title}`}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#1ed760] hover:bg-[#3be477] text-black font-semibold text-xs px-3 py-1.5 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs px-3 py-1.5 cursor-pointer"
                         >
                           <RotateCw className="h-3.5 w-3.5" />
                           <span>Resume</span>
@@ -704,7 +727,7 @@ export function Library() {
                         type="button"
                         onClick={() => void removeDownload(item.trackId)}
                         aria-label={`Delete offline copy of ${item.track.title}`}
-                        className="p-2 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-white/5 cursor-pointer"
+                        className="p-2 rounded-lg text-[var(--text-2)] hover:text-rose-400 hover:bg-[var(--surface)] cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -716,6 +739,8 @@ export function Library() {
           )}
         </div>
       )}
+
+      <ImportYouTubePlaylistModal open={importingYt} onClose={() => setImportingYt(false)} />
     </div>
   );
 }

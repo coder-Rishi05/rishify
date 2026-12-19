@@ -1,11 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { Disc3, Lock, ArrowRight } from 'lucide-react';
+import { Lock } from 'lucide-react';
+import { useThemeStore } from '../../store/theme';
 import { useUiStore } from '../../store/ui';
+import { RishifyMark } from '../splash/RishifyMark';
 
 export function PassphraseGate() {
   const [passphrase, setPassphrase] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const { authError, unlock } = useUiStore();
+  const theme = useThemeStore((s) => s.theme);
+  const isPixel = theme === 'pixel' || theme === 'pixel-gb';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -16,25 +20,43 @@ export function PassphraseGate() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#141414] p-7 shadow-2xl">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="h-11 w-11 rounded-xl bg-[#1ed760]/15 border border-[#1ed760]/30 flex items-center justify-center text-[#1ed760]">
-            <Disc3 className="h-6 w-6 animate-[spin_6s_linear_infinite]" />
+    <div className="min-h-screen bg-[var(--bg-base)] flex items-center justify-center p-4">
+      <div
+        className="w-full max-w-sm rf-panel p-7"
+        style={{ boxShadow: 'var(--shadow-2)' }}
+      >
+        <div className="flex items-center gap-3.5 mb-6">
+          <div
+            className="h-12 w-12 flex items-center justify-center text-[var(--accent)]"
+            style={{
+              borderRadius: isPixel ? '0px' : '28%',
+              backgroundColor: 'var(--surface)',
+              border: 'var(--border-width) solid var(--border)',
+              boxShadow: 'var(--glow)',
+            }}
+          >
+            <RishifyMark size={30} staticMark={false} pixel={isPixel} />
           </div>
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-white">Rishify</h1>
-            <p className="text-xs text-zinc-400">Personal streaming deck</p>
+            <h1 className="text-xl font-bold tracking-tight text-[var(--text)] lowercase">
+              rishify
+            </h1>
+            <p className="text-xs text-[var(--text-3)]" style={{ fontFamily: 'var(--font-mono)' }}>
+              your music, your rules
+            </p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="passphrase" className="block text-xs font-medium text-zinc-400 mb-2">
-              Shared Access Passphrase
+            <label
+              htmlFor="passphrase"
+              className="block text-xs font-medium text-[var(--text-2)] mb-2"
+            >
+              Access passphrase
             </label>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-3)]" />
               <input
                 id="passphrase"
                 type="password"
@@ -42,14 +64,23 @@ export function PassphraseGate() {
                 autoComplete="current-password"
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
-                placeholder="Enter Worker passphrase"
-                className="w-full rounded-xl bg-[#0a0a0a] border border-white/10 pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#1ed760] transition-colors"
+                placeholder="Enter passphrase"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border)] pl-10 pr-4 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)] transition-colors"
+                style={{ borderRadius: 'var(--radius-md)' }}
               />
             </div>
           </div>
 
           {authError && (
-            <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2">
+            <p
+              className="text-xs px-3 py-2 border"
+              style={{
+                color: 'var(--danger)',
+                borderColor: 'color-mix(in srgb, var(--danger) 35%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--danger) 10%, transparent)',
+                borderRadius: 'var(--radius-sm)',
+              }}
+            >
               {authError}
             </p>
           )}
@@ -57,10 +88,10 @@ export function PassphraseGate() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1ed760] hover:bg-[#3be477] disabled:opacity-60 text-black font-semibold text-sm py-2.5 transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-60 text-[var(--on-accent)] font-semibold text-sm py-2.5 transition-colors cursor-pointer"
+            style={{ borderRadius: 'var(--radius-md)' }}
           >
-            {submitting ? 'Verifying...' : 'Unlock Player'}
-            <ArrowRight className="h-4 w-4" />
+            {submitting ? 'Verifying...' : 'Unlock'}
           </button>
         </form>
       </div>

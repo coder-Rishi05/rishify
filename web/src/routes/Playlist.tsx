@@ -6,21 +6,26 @@ import {
   ArrowLeft,
   Check,
   Edit3,
-  ListMusic,
+  ExternalLink,
   ListPlus,
+  Loader2,
   Play,
   Plus,
+  RefreshCw,
   Shuffle,
   Trash2,
+  Youtube,
 } from 'lucide-react';
 import { TrackArtwork } from '../components/track/TrackArtwork';
 import { TrackRow } from '../components/track/TrackRow';
+import { api } from '../lib/api';
 import {
   addTrackToPlaylist,
   deletePlaylist,
   moveTrackInPlaylist,
   removeTrackFromPlaylist,
   renamePlaylist,
+  syncPlaylistTracks,
 } from '../lib/db/queries';
 import { db } from '../lib/db/schema';
 import { formatDuration } from '../lib/format';
@@ -53,23 +58,25 @@ export function Playlist() {
   const [draftName, setDraftName] = useState('');
   const [quickTrackId, setQuickTrackId] = useState('');
   const [quickTrackTitle, setQuickTrackTitle] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   if (!isValidId || playlist === undefined) {
     return (
       <div className="space-y-4">
         <Link
           to="/library"
-          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white"
+          className="inline-flex items-center gap-1.5 text-xs text-[var(--text-2)] hover:text-[var(--text)]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Library</span>
         </Link>
         {playlist === undefined && isValidId ? (
-          <div className="rounded-xl border border-white/10 bg-[#141414] p-8 text-sm text-zinc-400">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 text-sm text-[var(--text-2)]">
             Loading playlist or playlist not found...
           </div>
         ) : (
-          <div className="rounded-xl border border-white/10 bg-[#141414] p-8 text-sm text-zinc-400">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 text-sm text-[var(--text-2)]">
             Playlist not found.
           </div>
         )}
@@ -114,30 +121,69 @@ export function Playlist() {
     navigate('/library');
   };
 
+  const handleSyncFromYouTube = async () => {
+    if (!playlist.sourcePlaylistId || syncing) return;
+    setSyncing(true);
+    setSyncMessage(null);
+    try {
+      const data = await api.importPlaylist(playlist.sourceUrl || playlist.sourcePlaylistId);
+      const added = await syncPlaylistTracks(playlistId, data.tracks);
+      setSyncMessage(
+        added > 0
+          ? `Added ${added} new ${added === 1 ? 'track' : 'tracks'} from YouTube.`
+          : 'Already up to date with YouTube.',
+      );
+    } catch (err) {
+      setSyncMessage(err instanceof Error ? err.message : 'Failed to sync playlist.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <Link
         to="/library"
-        className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white"
+        className="inline-flex items-center gap-1.5 text-xs text-[var(--text-2)] hover:text-[var(--text)]"
       >
         <ArrowLeft className="h-4 w-4" />
         <span>Library</span>
       </Link>
 
       {/* Playlist Header */}
-      <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#161a17] to-[#0d0d0f] p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
-        <div className="h-36 w-36 rounded-xl overflow-hidden bg-zinc-900 border border-white/10 shrink-0 flex items-center justify-center">
+      <section className="rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[#161a17] to-[#0d0d0f] p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
+        <div className="h-36 w-36 rounded-xl overflow-hidden bg-[var(--surface)] border border-[var(--border)] shrink-0 flex items-center justify-center">
           <TrackArtwork
             src={coverArt}
             alt={playlist.name}
-            iconClassName="h-12 w-12 text-zinc-700"
+            iconClassName="h-12 w-12 text-[var(--text-3)]"
           />
         </div>
 
         <div className="flex-1 min-w-0 space-y-2">
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#1ed760]">
-            Local Playlist
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {playlist.source === 'youtube' ? (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-red-400">
+                <Youtube className="h-3.5 w-3.5" />
+                <span>YouTube Playlist</span>
+              </span>
+            ) : (
+              <span className="text-[11px] font-semibold uppercase tracking-widest text-[var(--accent)]">
+                Local Playlist
+              </span>
+            )}
+            {playlist.sourceUrl && (
+              <a
+                href={playlist.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] text-[var(--text-2)] hover:text-[var(--text)] transition-colors"
+              >
+                <span>Open on YouTube</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
 
           {editingName ? (
             <form onSubmit={handleRename} className="flex items-center gap-2">
@@ -146,19 +192,19 @@ export function Playlist() {
                 autoFocus
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
-                className="rounded-xl bg-[#0a0a0a] border border-white/20 px-3 py-1.5 text-xl font-bold text-white focus:outline-none focus:border-[#1ed760]"
+                className="rounded-xl bg-[var(--bg-base)] border border-[var(--border)] px-3 py-1.5 text-xl font-bold text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="submit"
                 aria-label="Save playlist name"
-                className="p-2 rounded-lg bg-[#1ed760] text-black cursor-pointer"
+                className="p-2 rounded-lg bg-[var(--accent)] text-[var(--on-accent)] cursor-pointer"
               >
                 <Check className="h-4 w-4" />
               </button>
             </form>
           ) : (
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-white truncate">
+              <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text)] truncate">
                 {playlist.name}
               </h1>
               <button
@@ -168,7 +214,7 @@ export function Playlist() {
                   setDraftName(playlist.name);
                   setEditingName(true);
                 }}
-                className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--text-3)] hover:text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer"
               >
                 <Edit3 className="h-4 w-4" />
               </button>
@@ -176,10 +222,10 @@ export function Playlist() {
           )}
 
           {playlist.description && (
-            <p className="text-xs text-zinc-400">{playlist.description}</p>
+            <p className="text-xs text-[var(--text-2)]">{playlist.description}</p>
           )}
 
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[var(--text-2)]">
             {playlist.tracks.length} {playlist.tracks.length === 1 ? 'track' : 'tracks'}
             {totalSeconds > 0 ? ` · ${formatDuration(totalSeconds)}` : ''}
           </p>
@@ -189,7 +235,7 @@ export function Playlist() {
               type="button"
               disabled={playlist.tracks.length === 0}
               onClick={() => void playQueue(playlist.tracks, 0)}
-              className="inline-flex items-center gap-2 rounded-full bg-[#1ed760] hover:bg-[#3be477] disabled:opacity-40 text-black font-semibold text-xs px-5 py-2 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-40 text-[var(--on-accent)] font-semibold text-xs px-5 py-2 cursor-pointer"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               <span>Play</span>
@@ -202,7 +248,7 @@ export function Playlist() {
                 toggleShuffle();
                 void playQueue(playlist.tracks, 0);
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 disabled:opacity-40 text-xs text-zinc-200 px-4 py-2 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] disabled:opacity-40 text-xs text-[var(--text)] px-4 py-2 cursor-pointer"
             >
               <Shuffle className="h-3.5 w-3.5" />
               <span>Shuffle</span>
@@ -214,7 +260,7 @@ export function Playlist() {
               onClick={() => {
                 for (const t of playlist.tracks) enqueue(t);
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 disabled:opacity-40 text-xs text-zinc-200 px-4 py-2 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] disabled:opacity-40 text-xs text-[var(--text)] px-4 py-2 cursor-pointer"
             >
               <ListPlus className="h-3.5 w-3.5" />
               <span>Queue All</span>
@@ -230,11 +276,27 @@ export function Playlist() {
                   }
                 }
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 disabled:opacity-40 text-xs text-zinc-200 px-4 py-2 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] disabled:opacity-40 text-xs text-[var(--text)] px-4 py-2 cursor-pointer"
             >
-              <ArrowDownToLine className="h-3.5 w-3.5 text-[#1ed760]" />
+              <ArrowDownToLine className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>Download All</span>
             </button>
+
+            {playlist.sourcePlaylistId && (
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={() => void handleSyncFromYouTube()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] disabled:opacity-50 text-xs text-[var(--text)] px-3.5 py-2 cursor-pointer"
+              >
+                {syncing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5 text-[var(--accent)]" />
+                )}
+                <span>{syncing ? 'Syncing...' : 'Sync New Tracks'}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -245,14 +307,18 @@ export function Playlist() {
               <span>Delete</span>
             </button>
           </div>
+
+          {syncMessage && (
+            <p className="text-xs text-[var(--accent)] pt-1">{syncMessage}</p>
+          )}
         </div>
       </section>
 
       {/* Tracks */}
       {playlist.tracks.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/10 bg-[#141414]/60 p-8 text-center space-y-2">
-          <p className="text-sm text-zinc-300">This playlist has no tracks yet.</p>
-          <p className="text-xs text-zinc-500">
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/60 p-8 text-center space-y-2">
+          <p className="text-sm text-[var(--text-2)]">This playlist has no tracks yet.</p>
+          <p className="text-xs text-[var(--text-3)]">
             Use the menu on any Search result or add a track by video ID below.
           </p>
         </div>
@@ -292,9 +358,9 @@ export function Playlist() {
       {/* Quick Add by Video ID */}
       <form
         onSubmit={handleAddById}
-        className="rounded-xl border border-white/10 bg-[#111113] p-4 flex flex-wrap items-center gap-2.5"
+        className="rounded-xl border border-[var(--border)] bg-[var(--bg-elev)] p-4 flex flex-wrap items-center gap-2.5"
       >
-        <span className="text-xs text-zinc-400 mr-1">Add by ID:</span>
+        <span className="text-xs text-[var(--text-2)] mr-1">Add by ID:</span>
         <input
           id="playlist-add-video-id"
           name="videoId"
@@ -302,7 +368,7 @@ export function Playlist() {
           value={quickTrackId}
           onChange={(e) => setQuickTrackId(e.target.value)}
           placeholder="Video ID (e.g. dQw4w9WgXcQ)"
-          className="rounded-lg bg-[#0a0a0a] border border-white/10 px-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#1ed760] w-48"
+          className="rounded-lg bg-[var(--bg-base)] border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)] w-48"
         />
         <input
           id="playlist-add-title"
@@ -311,13 +377,13 @@ export function Playlist() {
           value={quickTrackTitle}
           onChange={(e) => setQuickTrackTitle(e.target.value)}
           placeholder="Optional title"
-          className="rounded-lg bg-[#0a0a0a] border border-white/10 px-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#1ed760] w-44"
+          className="rounded-lg bg-[var(--bg-base)] border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)] w-44"
         />
         <button
           type="submit"
-          className="inline-flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3 py-1.5 text-xs font-medium text-[var(--text)] cursor-pointer"
         >
-          <Plus className="h-3.5 w-3.5 text-[#1ed760]" />
+          <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
           <span>Add Snapshot</span>
         </button>
       </form>

@@ -91,10 +91,10 @@ function ShelfSkeleton({ count }: { count: number }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-white/10 bg-[#141414] p-3.5 animate-pulse">
-          <div className="w-full aspect-square rounded-lg bg-white/10 mb-3" />
-          <div className="h-3.5 w-3/4 rounded bg-white/10 mb-2" />
-          <div className="h-3 w-1/2 rounded bg-white/5" />
+        <div key={i} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 animate-pulse">
+          <div className="w-full aspect-square rounded-lg bg-[var(--surface)] mb-3" />
+          <div className="h-3.5 w-3/4 rounded bg-[var(--surface)] mb-2" />
+          <div className="h-3 w-1/2 rounded bg-[var(--surface)]" />
         </div>
       ))}
     </div>
@@ -219,16 +219,16 @@ export function Home() {
   return (
     <div className="space-y-10">
       {/* Hero Banner */}
-      <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#141414] via-[#101813] to-[#0a0a0a] p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[#141414] via-[#101813] to-[#0a0a0a] p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#1ed760]/30 bg-[#1ed760]/10 px-3 py-1 text-xs font-medium text-[#1ed760] mb-3">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-1 text-xs font-medium text-[var(--accent)] mb-3">
             <Sparkles className="h-3.5 w-3.5" />
             <span>Personal Streaming Deck</span>
           </div>
-          <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-white">
+          <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text)]">
             Good listening, zero ads.
           </h1>
-          <p className="mt-1.5 max-w-xl text-sm text-zinc-400">
+          <p className="mt-1.5 max-w-xl text-sm text-[var(--text-2)]">
             Search any track in the catalog or jump right into today&apos;s trending shelves.
           </p>
         </div>
@@ -237,7 +237,7 @@ export function Home() {
           <button
             type="button"
             onClick={() => navigate('/search')}
-            className="inline-flex items-center gap-2 rounded-full bg-[#1ed760] hover:bg-[#3be477] text-black font-semibold text-sm px-5 py-2.5 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-sm px-5 py-2.5 transition-colors cursor-pointer"
           >
             <Play className="h-4 w-4 fill-current" />
             <span>Explore Search</span>
@@ -250,8 +250,8 @@ export function Home() {
         <section className="space-y-4">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold tracking-tight text-white">Made for You</h2>
-              <p className="text-xs text-zinc-400">
+              <h2 className="text-lg font-bold tracking-tight text-[var(--text)]">Made for You</h2>
+              <p className="text-xs text-[var(--text-2)]">
                 Personalized heuristic mixes blending your Favorites, Recents &amp; Radio discovery
               </p>
             </div>
@@ -259,7 +259,7 @@ export function Home() {
               type="button"
               onClick={() => void refreshMixes()}
               disabled={mixesLoading}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-[#1ed760] transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-2)] hover:text-[var(--accent)] transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${mixesLoading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -269,7 +269,7 @@ export function Home() {
           {mixesLoading && mixes.length === 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[0, 1].map((i) => (
-                <div key={i} className="rounded-2xl border border-white/10 bg-[#141414] p-5 h-32 animate-pulse" />
+                <div key={i} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 h-32 animate-pulse" />
               ))}
             </div>
           ) : (
@@ -277,15 +277,15 @@ export function Home() {
               {mixes.map((mix) => (
                 <div
                   key={mix.id}
-                  className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#161a18] via-[#141414] to-[#0e0e10] p-5 flex items-center gap-4 hover:border-[#1ed760]/40 transition-colors"
+                  className="rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[#161a18] via-[#141414] to-[#0e0e10] p-5 flex items-center gap-4 hover:border-[var(--accent)]/40 transition-colors"
                 >
-                  <div className="grid grid-cols-2 gap-0.5 h-20 w-20 rounded-xl overflow-hidden bg-zinc-900 border border-white/10 shrink-0">
+                  <div className="grid grid-cols-2 gap-0.5 h-20 w-20 rounded-xl overflow-hidden bg-[var(--surface)] border border-[var(--border)] shrink-0">
                     {mix.tracks.slice(0, 4).map((t) => (
-                      <div key={t.id} className="h-full w-full overflow-hidden bg-zinc-900">
+                      <div key={t.id} className="h-full w-full overflow-hidden bg-[var(--surface)]">
                         <TrackArtwork
                           src={t.artwork}
                           alt={t.title}
-                          iconClassName="h-3.5 w-3.5 text-zinc-600"
+                          iconClassName="h-3.5 w-3.5 text-[var(--text-3)]"
                         />
                       </div>
                     ))}
@@ -293,18 +293,18 @@ export function Home() {
 
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-[#1ed760]/15 border border-[#1ed760]/30 px-2 py-0.5 text-[10px] font-semibold text-[#1ed760]">
+                      <span className="rounded-full bg-[var(--accent)]/15 border border-[var(--accent)]/30 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
                         {mix.badge}
                       </span>
-                      <span className="text-[11px] text-zinc-500 truncate">{mix.reason}</span>
+                      <span className="text-[11px] text-[var(--text-3)] truncate">{mix.reason}</span>
                     </div>
-                    <h3 className="text-sm font-bold text-white truncate">{mix.title}</h3>
-                    <p className="text-xs text-zinc-400 line-clamp-1">{mix.subtitle}</p>
+                    <h3 className="text-sm font-bold text-[var(--text)] truncate">{mix.title}</h3>
+                    <p className="text-xs text-[var(--text-2)] line-clamp-1">{mix.subtitle}</p>
                     <div className="flex items-center gap-2 pt-1">
                       <button
                         type="button"
                         onClick={() => void playQueue(mix.tracks, 0)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#1ed760] hover:bg-[#3be477] text-black text-xs font-semibold px-3.5 py-1.5 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold px-3.5 py-1.5 cursor-pointer"
                       >
                         <Play className="h-3.5 w-3.5 fill-current" />
                         <span>Play Mix ({mix.tracks.length})</span>
@@ -312,7 +312,7 @@ export function Home() {
                       <button
                         type="button"
                         onClick={() => void handleSaveMix(mix)}
-                        className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-zinc-300 px-3 py-1.5 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] text-xs text-[var(--text-2)] px-3 py-1.5 cursor-pointer"
                       >
                         <ListPlus className="h-3.5 w-3.5" />
                         <span>{savedMixId === mix.id ? 'Saved!' : 'Save'}</span>
@@ -335,15 +335,15 @@ export function Home() {
           <section key={cfg.id} className="space-y-4">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold tracking-tight text-white">{cfg.title}</h2>
-                <p className="text-xs text-zinc-400">{cfg.subtitle}</p>
+                <h2 className="text-lg font-bold tracking-tight text-[var(--text)]">{cfg.title}</h2>
+                <p className="text-xs text-[var(--text-2)]">{cfg.subtitle}</p>
               </div>
               <button
                 type="button"
                 onClick={() =>
                   navigate(`/search?q=${encodeURIComponent(cfg.query)}&type=${cfg.type}`)
                 }
-                className="text-xs font-semibold text-zinc-400 hover:text-[#1ed760] transition-colors cursor-pointer shrink-0"
+                className="text-xs font-semibold text-[var(--text-2)] hover:text-[var(--accent)] transition-colors cursor-pointer shrink-0"
               >
                 See all
               </button>
@@ -363,7 +363,7 @@ export function Home() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-white/10 bg-[#141414]/50 p-6 text-xs text-zinc-500">
+              <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)]/50 p-6 text-xs text-[var(--text-3)]">
                 Shelf unavailable right now. Try searching directly in Search.
               </div>
             )}
@@ -372,15 +372,15 @@ export function Home() {
       })}
 
       {/* Compact Deck Diagnostics & Direct Video ID Probe */}
-      <section className="rounded-2xl border border-white/10 bg-[#111113] p-5 space-y-4">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elev)] p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-4 text-xs text-zinc-400">
-            <span className="inline-flex items-center gap-1.5 text-white font-medium">
-              <Radio className="h-3.5 w-3.5 text-[#1ed760]" />
-              Engine: <span className="font-mono text-zinc-300">{status}</span>
+          <div className="flex items-center gap-4 text-xs text-[var(--text-2)]">
+            <span className="inline-flex items-center gap-1.5 text-[var(--text)] font-medium">
+              <Radio className="h-3.5 w-3.5 text-[var(--accent)]" />
+              Engine: <span className="font-mono text-[var(--text-2)]">{status}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Shield className="h-3.5 w-3.5 text-[#1ed760]" />
+              <Shield className="h-3.5 w-3.5 text-[var(--accent)]" />
               {health?.ok ? 'Worker OK' : 'Checking'}
             </span>
           </div>
@@ -389,7 +389,7 @@ export function Home() {
             <button
               type="button"
               onClick={() => void playQueue(SOUNDCHECK_TRACKS, 1)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs text-zinc-300 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text-2)] cursor-pointer"
             >
               <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
               <span>Dead-Track Probe</span>
@@ -403,11 +403,11 @@ export function Home() {
                 value={customId}
                 onChange={(e) => setCustomId(e.target.value)}
                 placeholder="Direct videoId..."
-                className="rounded-xl border border-white/10 bg-[#0a0a0a] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1ed760] w-40"
+                className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)] w-40"
               />
               <button
                 type="submit"
-                className="rounded-xl bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                className="rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3 py-1.5 text-xs font-medium text-[var(--text)] cursor-pointer"
               >
                 Play ID
               </button>

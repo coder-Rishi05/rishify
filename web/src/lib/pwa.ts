@@ -67,6 +67,9 @@ class PwaController {
 
   private async registerServiceWorker(): Promise<void> {
     try {
+      // On the very first visit clientsClaim() fires controllerchange when the new worker
+      // takes control. Only a worker replacing an existing controller should reload the page.
+      const hadController = Boolean(navigator.serviceWorker.controller);
       const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
       this.update({ swRegistered: true });
 
@@ -88,7 +91,7 @@ class PwaController {
 
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
+        if (refreshing || !hadController) return;
         refreshing = true;
         window.location.reload();
       });

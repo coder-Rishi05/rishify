@@ -39,7 +39,7 @@ export function DownloadButton({ track, compact = false }: DownloadButtonProps) 
         }}
         title="Downloaded for offline playback (click to remove)"
         aria-label={`Remove offline download for ${track.title}`}
-        className="inline-flex items-center gap-1 p-1.5 rounded-lg text-[#1ed760] hover:text-rose-400 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1 p-1.5 rounded-lg text-[var(--accent)] hover:text-rose-400 transition-colors cursor-pointer"
       >
         <CheckCircle2 className="h-4 w-4" />
         {!compact && <span className="text-[10px] font-semibold hidden xl:inline">Offline</span>}
@@ -57,7 +57,7 @@ export function DownloadButton({ track, compact = false }: DownloadButtonProps) 
         }}
         title={`Downloading ${pct}% (click to pause)`}
         aria-label={`Pause download for ${track.title}`}
-        className="inline-flex items-center gap-1 p-1.5 rounded-lg text-[#1ed760] hover:bg-white/10 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1 p-1.5 rounded-lg text-[var(--accent)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
       >
         <Loader2 className="h-4 w-4 animate-spin" />
         <span className="text-[10px] tabular-nums font-medium">{pct}%</span>
@@ -75,7 +75,7 @@ export function DownloadButton({ track, compact = false }: DownloadButtonProps) 
         }}
         title={`Partial download (${pct}%) — click to resume`}
         aria-label={`Resume download for ${track.title}`}
-        className="inline-flex items-center gap-1 p-1.5 rounded-lg text-amber-400 hover:bg-white/10 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1 p-1.5 rounded-lg text-amber-400 hover:bg-[var(--surface)] transition-colors cursor-pointer"
       >
         {status === 'partial' ? (
           <PauseCircle className="h-4 w-4" />
@@ -96,7 +96,7 @@ export function DownloadButton({ track, compact = false }: DownloadButtonProps) 
       }}
       title="Download for offline"
       aria-label={`Download ${track.title} for offline`}
-      className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+      className="p-1.5 rounded-lg text-[var(--text-3)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
     >
       <ArrowDownToLine className="h-4 w-4" />
     </button>

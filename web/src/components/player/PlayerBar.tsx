@@ -92,14 +92,14 @@ export function PlayerBar() {
       {errorToast && (
         <div
           role="status"
-          className="fixed right-4 bottom-36 lg:bottom-24 z-50 flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-[#18181b]/95 backdrop-blur px-3.5 py-2 text-xs text-amber-200 shadow-xl"
+          className="fixed right-4 bottom-36 lg:bottom-24 z-50 flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-[var(--surface)]/95 backdrop-blur px-3.5 py-2 text-xs text-amber-200 shadow-xl"
         >
           <span>{errorToast}</span>
           <button
             type="button"
             onClick={clearError}
             aria-label="Dismiss notification"
-            className="text-zinc-400 hover:text-white cursor-pointer"
+            className="text-[var(--text-2)] hover:text-[var(--text)] cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -107,7 +107,7 @@ export function PlayerBar() {
       )}
 
       {/* Mobile Player Bar (64px height, thin seek strip on top, 40px art) */}
-      <div className="lg:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 bg-[#121212]/95 backdrop-blur border-t border-white/10">
+      <div className="lg:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 bg-[#121212]/95 backdrop-blur border-t border-[var(--border)]">
         <SeekBar
           currentTime={currentTime}
           duration={duration}
@@ -121,7 +121,7 @@ export function PlayerBar() {
             onClick={() => navigate(`/video/${encodeURIComponent(currentTrack.id)}?t=${Math.floor(currentTime)}`)}
             aria-label="Watch video mode"
             title="Switch to Video Mode"
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
           >
             <Film className="h-4 w-4" />
           </button>
@@ -132,17 +132,17 @@ export function PlayerBar() {
             className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
             aria-label="Open now playing and lyrics"
           >
-            <div className="h-10 w-10 rounded-md overflow-hidden bg-zinc-900 shrink-0">
+            <div className="h-10 w-10 rounded-md overflow-hidden bg-[var(--surface)] shrink-0">
               <TrackArtwork
                 src={currentTrack.artwork}
                 alt={currentTrack.title}
                 unavailable={currentTrack.unavailable}
-                iconClassName="h-5 w-5 text-zinc-600"
+                iconClassName="h-5 w-5 text-[var(--text-3)]"
               />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-white truncate">{currentTrack.title}</p>
-              <p className="text-xs text-zinc-400 truncate">
+              <p className="text-sm font-medium text-[var(--text)] truncate">{currentTrack.title}</p>
+              <p className="text-xs text-[var(--text-2)] truncate">
                 {currentTrack.artist}
                 {isBusy ? ' • Connecting…' : ''}
               </p>
@@ -156,7 +156,7 @@ export function PlayerBar() {
               aria-label="Toggle now playing and lyrics"
               aria-expanded={nowPlayingOpen}
               className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                nowPlayingOpen ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+                nowPlayingOpen ? 'text-[var(--accent)]' : 'text-[var(--text-2)] hover:text-[var(--text)]'
               }`}
             >
               <Mic2 className="h-4 w-4" />
@@ -166,7 +166,7 @@ export function PlayerBar() {
               onClick={() => void toggleFavorite(currentTrack)}
               aria-label={isFav ? 'Remove from Favorites' : 'Save to Favorites'}
               className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                isFav ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+                isFav ? 'text-[var(--accent)]' : 'text-[var(--text-2)] hover:text-[var(--text)]'
               }`}
             >
               <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
@@ -177,7 +177,7 @@ export function PlayerBar() {
               aria-label="Toggle audio studio controls"
               aria-expanded={eqOpen}
               className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                eqOpen || hasAudioFx ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+                eqOpen || hasAudioFx ? 'text-[var(--accent)]' : 'text-[var(--text-2)] hover:text-[var(--text)]'
               }`}
             >
               <SlidersHorizontal className="h-4 w-4" />
@@ -188,7 +188,7 @@ export function PlayerBar() {
               aria-label="Toggle queue"
               aria-expanded={queueOpen}
               className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                queueOpen ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+                queueOpen ? 'text-[var(--accent)]' : 'text-[var(--text-2)] hover:text-[var(--text)]'
               }`}
             >
               <ListMusic className="h-4 w-4" />
@@ -197,10 +197,10 @@ export function PlayerBar() {
               type="button"
               onClick={() => void togglePlay()}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="h-10 w-10 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="h-10 w-10 rounded-full flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
             >
               {isBusy ? (
-                <Loader2 className="h-5 w-5 animate-spin text-[#1ed760]" />
+                <Loader2 className="h-5 w-5 animate-spin text-[var(--accent)]" />
               ) : isPlaying ? (
                 <Pause className="h-5 w-5 fill-current" />
               ) : (
@@ -211,7 +211,7 @@ export function PlayerBar() {
               type="button"
               onClick={() => void next()}
               aria-label="Next track"
-              className="h-10 w-10 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="h-10 w-10 rounded-full flex items-center justify-center text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
             >
               <SkipForward className="h-5 w-5" />
             </button>
@@ -220,7 +220,7 @@ export function PlayerBar() {
       </div>
 
       {/* Desktop Player Bar (fixed 88px: [art+meta] [transport+seek] [volume]) */}
-      <footer className="hidden lg:grid fixed inset-x-0 bottom-0 z-40 h-[88px] grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(200px,1fr)] items-center gap-4 border-t border-white/10 bg-[#0a0a0a]/95 backdrop-blur px-5">
+      <footer className="hidden lg:grid fixed inset-x-0 bottom-0 z-40 h-[88px] grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(200px,1fr)] items-center gap-4 border-t border-[var(--border)] bg-[var(--bg-base)]/95 backdrop-blur px-5">
         {/* Left: Art + Metadata */}
         <div className="flex items-center gap-3.5 min-w-0">
           <button
@@ -228,7 +228,7 @@ export function PlayerBar() {
             onClick={() => navigate(`/video/${encodeURIComponent(currentTrack.id)}?t=${Math.floor(currentTime)}`)}
             aria-label="Watch video mode"
             title="Switch to Video Mode"
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
           >
             <Film className="h-4 w-4" />
           </button>
@@ -238,13 +238,13 @@ export function PlayerBar() {
             onClick={toggleNowPlayingOpen}
             aria-label="Open now playing and lyrics"
             title="Now Playing & Lyrics"
-            className="h-14 w-14 rounded-lg overflow-hidden bg-zinc-900 border border-white/10 hover:border-[#1ed760]/60 transition-colors shrink-0 cursor-pointer"
+            className="h-14 w-14 rounded-lg overflow-hidden bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)]/60 transition-colors shrink-0 cursor-pointer"
           >
             <TrackArtwork
               src={currentTrack.artwork}
               alt={currentTrack.title}
               unavailable={currentTrack.unavailable}
-              iconClassName="h-6 w-6 text-zinc-600"
+              iconClassName="h-6 w-6 text-[var(--text-3)]"
             />
           </button>
           <button
@@ -252,7 +252,7 @@ export function PlayerBar() {
             onClick={() => navigate(`/video/${encodeURIComponent(currentTrack.id)}?t=${Math.floor(currentTime)}`)}
             aria-label="Watch video mode"
             title="Switch to Video Mode"
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
           >
             <Film className="h-4 w-4" />
           </button>
@@ -262,12 +262,12 @@ export function PlayerBar() {
             onClick={toggleNowPlayingOpen}
             className="min-w-0 text-left cursor-pointer group"
           >
-            <p className="text-sm font-semibold text-white group-hover:text-[#1ed760] transition-colors truncate">
+            <p className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--accent)] transition-colors truncate">
               {currentTrack.title}
             </p>
-            <p className="text-xs text-zinc-400 truncate">{currentTrack.artist}</p>
+            <p className="text-xs text-[var(--text-2)] truncate">{currentTrack.artist}</p>
             {activeClient && (
-              <p className="text-[10px] text-zinc-500 font-mono truncate mt-0.5">
+              <p className="text-[10px] text-[var(--text-3)] font-mono truncate mt-0.5">
                 {activeClient}
                 {activeItag ? ` · itag ${activeItag}` : ''}
                 {isBusy ? ' · buffering' : ''}
@@ -282,7 +282,7 @@ export function PlayerBar() {
             aria-pressed={isFav}
             title={isFav ? 'Remove from Favorites' : 'Save to Favorites'}
             className={`p-1.5 rounded-full transition-colors shrink-0 cursor-pointer ${
-              isFav ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+              isFav ? 'text-[var(--accent)]' : 'text-[var(--text-2)] hover:text-[var(--text)]'
             }`}
           >
             <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
@@ -298,7 +298,7 @@ export function PlayerBar() {
               aria-label="Toggle shuffle"
               aria-pressed={shuffle}
               className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                shuffle ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+                shuffle ? 'text-[var(--accent)]' : 'text-[var(--text-2)] hover:text-[var(--text)]'
               }`}
             >
               <Shuffle className="h-4 w-4" />
@@ -309,7 +309,7 @@ export function PlayerBar() {
               onClick={() => void prev()}
               aria-label="Previous track"
               title="Previous (Shift+Left)"
-              className="p-1.5 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 text-[var(--text-2)] hover:text-[var(--text)] transition-colors cursor-pointer"
             >
               <SkipBack className="h-5 w-5 fill-current" />
             </button>
@@ -335,7 +335,7 @@ export function PlayerBar() {
               onClick={() => void next()}
               aria-label="Next track"
               title="Next (Shift+Right)"
-              className="p-1.5 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 text-[var(--text-2)] hover:text-[var(--text)] transition-colors cursor-pointer"
             >
               <SkipForward className="h-5 w-5 fill-current" />
             </button>
@@ -346,7 +346,7 @@ export function PlayerBar() {
               aria-label={`Repeat: ${repeat}`}
               title={`Repeat: ${repeat}`}
               className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                repeat !== 'off' ? 'text-[#1ed760]' : 'text-zinc-400 hover:text-white'
+                repeat !== 'off' ? 'text-[var(--accent)]' : 'text-[var(--text-2)] hover:text-[var(--text)]'
               }`}
             >
               <RepeatIcon className="h-4 w-4" />
@@ -368,7 +368,7 @@ export function PlayerBar() {
               type="button"
               onClick={toggleEqOpen}
               title="Playback speed active"
-              className="rounded-md bg-white/5 hover:bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-[#1ed760] cursor-pointer"
+              className="rounded-md bg-[var(--surface)] hover:bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--accent)] cursor-pointer"
             >
               {playbackRate.toFixed(2)}x
             </button>
@@ -378,7 +378,7 @@ export function PlayerBar() {
               type="button"
               onClick={toggleEqOpen}
               title="Sleep timer active"
-              className="rounded-md bg-white/5 hover:bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-amber-300 cursor-pointer"
+              className="rounded-md bg-[var(--surface)] hover:bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-mono text-amber-300 cursor-pointer"
             >
               {sleepTimerMode === 'end-of-track'
                 ? 'EOT'
@@ -392,7 +392,7 @@ export function PlayerBar() {
             onClick={() => navigate(`/video/${encodeURIComponent(currentTrack.id)}?t=${Math.floor(currentTime)}`)}
             aria-label="Watch video mode"
             title="Switch to Video Mode"
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
           >
             <Film className="h-4 w-4" />
           </button>
@@ -405,8 +405,8 @@ export function PlayerBar() {
             title="Lyrics & Now Playing"
             className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors cursor-pointer ${
               nowPlayingOpen
-                ? 'text-[#1ed760] bg-[#1ed760]/10'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                ? 'text-[var(--accent)] bg-[var(--accent)]/10'
+                : 'text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)]'
             }`}
           >
             <Mic2 className="h-4 w-4" />
@@ -420,8 +420,8 @@ export function PlayerBar() {
             title="Audio Studio, EQ & Effects"
             className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors cursor-pointer ${
               eqOpen || hasAudioFx
-                ? 'text-[#1ed760] bg-[#1ed760]/10'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                ? 'text-[var(--accent)] bg-[var(--accent)]/10'
+                : 'text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)]'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
@@ -435,8 +435,8 @@ export function PlayerBar() {
             title="Queue"
             className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors cursor-pointer ${
               queueOpen
-                ? 'text-[#1ed760] bg-[#1ed760]/10'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                ? 'text-[var(--accent)] bg-[var(--accent)]/10'
+                : 'text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)]'
             }`}
           >
             <ListMusic className="h-4 w-4" />

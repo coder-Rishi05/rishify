@@ -6,8 +6,8 @@ import {
   createHandlerBoundToURL,
   precacheAndRoute,
 } from 'workbox-precaching';
-import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { CacheFirst, NetworkOnly } from 'workbox-strategies';
+import { NavigationRoute, registerRoute, setCatchHandler } from 'workbox-routing';
+import { CacheFirst } from 'workbox-strategies';
 
 declare let self: ServiceWorkerGlobalScope;
 
@@ -26,13 +26,21 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Never cache API calls or signed /api/stream media — offline audio lives in Dexie IndexedDB
-registerRoute(
-  ({ url }) => url.pathname.startsWith('/api/'),
-  new NetworkOnly(),
-);
+// Do NOT register a handler for /api/* — letting the browser handle API & /api/stream
+// fetches natively avoids Workbox throwing uncaught "no-response" rejections on network resets.
 
 // Best-effort bounded cache for remote cover art thumbnails
+const artworkCache = new CacheFirst({
+  cacheName: 'rishify-artwork-v1',
+  plugins: [
+    new ExpirationPlugin({
+      maxEntries: 120,
+      maxAgeSeconds: 7 * 24 * 60 * 60, // 7 days
+      purgeOnQuotaError: true,
+    }),
+  ],
+});
+
 registerRoute(
   ({ url, request }) =>
     request.destination === 'image' &&
@@ -40,19 +48,24 @@ registerRoute(
       url.hostname.endsWith('.ytimg.com') ||
       url.hostname === 'lh3.googleusercontent.com' ||
       url.hostname.endsWith('.googleusercontent.com')),
-  new CacheFirst({
-    cacheName: 'rishify-artwork-v1',
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 120,
-        maxAgeSeconds: 7 * 24 * 60 * 60, // 7 days
-        purgeOnQuotaError: true,
-      }),
-    ],
-  }),
+  async (args) => {
+    try {
+      return await artworkCache.handle(args);
+    } catch {
+      return Response.error();
+    }
+  },
 );
 
-// Offline SPA fallback for client routes (/, /search, /library, /playlist/:id, /stats)
+// Graceful fallback handler prevents uncaught Workbox "no-response" rejections
+setCatchHandler(async ({ request }) => {
+  if (request.destination === 'image') {
+    return Response.error();
+  }
+  return Response.error();
+});
+
+// Offline SPA fallback for client routes (/, /search, /library, /playlist/:id, /stats, /settings)
 const navigationHandler = createHandlerBoundToURL('/index.html');
 registerRoute(
   new NavigationRoute(navigationHandler, {

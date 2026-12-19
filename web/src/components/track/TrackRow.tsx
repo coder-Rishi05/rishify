@@ -76,29 +76,29 @@ export function TrackRow({
       onClick={() => onPlay(item, index)}
       onKeyDown={handleKeyDown}
       className={`group h-16 px-3 rounded-xl flex items-center gap-3 transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1ed760] ${
-        isActive ? 'bg-[#18211b]' : 'hover:bg-white/5'
+        isActive ? 'bg-[var(--surface-hover)]' : 'hover:bg-[var(--surface)]'
       } ${item.unavailable || isDimmedOffline ? 'opacity-45 grayscale' : ''}`}
     >
       {/* Index / Play indicator */}
       <div className="w-7 text-center shrink-0">
         {isActive && isPlaying ? (
-          <Volume2 className="h-4 w-4 text-[#1ed760] mx-auto animate-pulse" />
+          <Volume2 className="h-4 w-4 text-[var(--accent)] mx-auto animate-pulse" />
         ) : (
           <>
             <span
               className={`text-xs tabular-nums group-hover:hidden ${
-                isActive ? 'text-[#1ed760] font-semibold' : 'text-zinc-500'
+                isActive ? 'text-[var(--accent)] font-semibold' : 'text-[var(--text-3)]'
               }`}
             >
               {index + 1}
             </span>
-            <Play className="h-4 w-4 text-white fill-current mx-auto hidden group-hover:block" />
+            <Play className="h-4 w-4 text-[var(--text)] fill-current mx-auto hidden group-hover:block" />
           </>
         )}
       </div>
 
       {/* Artwork */}
-      <div className="h-11 w-11 rounded-md overflow-hidden bg-zinc-900 shrink-0 border border-white/5">
+      <div className="h-11 w-11 rounded-md overflow-hidden bg-[var(--surface)] shrink-0 border border-[var(--border)]">
         <TrackArtwork src={item.artwork} alt={item.title} unavailable={item.unavailable} lazy />
       </div>
 
@@ -108,16 +108,16 @@ export function TrackRow({
           <p
             className={`text-sm font-medium truncate ${
               item.unavailable
-                ? 'text-zinc-400 line-through'
+                ? 'text-[var(--text-2)] line-through'
                 : isActive
-                  ? 'text-[#1ed760]'
-                  : 'text-white'
+                  ? 'text-[var(--accent)]'
+                  : 'text-[var(--text)]'
             }`}
           >
             {item.title}
           </p>
           {item.explicit && (
-            <span className="shrink-0 rounded bg-zinc-700/80 px-1 text-[9px] font-bold text-zinc-200">
+            <span className="shrink-0 rounded bg-zinc-700/80 px-1 text-[9px] font-bold text-[var(--text)]">
               E
             </span>
           )}
@@ -127,12 +127,12 @@ export function TrackRow({
             </span>
           )}
           {isDownloaded && (
-            <span className="shrink-0 rounded bg-[#1ed760]/15 border border-[#1ed760]/30 px-1.5 text-[10px] font-medium text-[#1ed760]">
+            <span className="shrink-0 rounded bg-[var(--accent)]/15 border border-[var(--accent)]/30 px-1.5 text-[10px] font-medium text-[var(--accent)]">
               Downloaded
             </span>
           )}
         </div>
-        <p className="text-xs text-zinc-400 truncate">
+        <p className="text-xs text-[var(--text-2)] truncate">
           {item.artist}
           {item.album ? ` · ${item.album}` : ''}
         </p>
@@ -151,7 +151,7 @@ export function TrackRow({
               onClick={onMoveUp}
               disabled={!onMoveUp}
               aria-label={`Move ${item.title} up`}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] disabled:opacity-30 cursor-pointer"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>
@@ -160,7 +160,7 @@ export function TrackRow({
               onClick={onMoveDown}
               disabled={!onMoveDown}
               aria-label={`Move ${item.title} down`}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] disabled:opacity-30 cursor-pointer"
             >
               <ArrowDown className="h-3.5 w-3.5" />
             </button>
@@ -175,7 +175,7 @@ export function TrackRow({
                 onClick={() => onPlayNext(item)}
                 title="Play next"
                 aria-label={`Play ${item.title} next`}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
               >
                 <ListStart className="h-4 w-4" />
               </button>
@@ -186,7 +186,7 @@ export function TrackRow({
                 onClick={() => onEnqueue(item)}
                 title="Add to queue"
                 aria-label={`Add ${item.title} to queue`}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
               >
                 <ListPlus className="h-4 w-4" />
               </button>
@@ -208,8 +208,8 @@ export function TrackRow({
             aria-pressed={isFav}
             className={`p-1.5 rounded-lg transition-all cursor-pointer ${
               isFav
-                ? 'text-[#1ed760] opacity-100'
-                : 'text-zinc-500 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                ? 'text-[var(--accent)] opacity-100'
+                : 'text-[var(--text-3)] hover:text-[var(--text)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
             }`}
           >
             <Heart className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`} />
@@ -222,7 +222,7 @@ export function TrackRow({
             onClick={onRemoveFromPlaylist}
             title="Remove from playlist"
             aria-label={`Remove ${item.title} from playlist`}
-            className="hidden sm:inline-flex p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-white/10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all cursor-pointer"
+            className="hidden sm:inline-flex p-1.5 rounded-lg text-[var(--text-3)] hover:text-rose-400 hover:bg-[var(--surface)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -232,7 +232,7 @@ export function TrackRow({
       </div>
 
       {/* Duration */}
-      <span className="text-xs tabular-nums text-zinc-500 w-11 text-right shrink-0">
+      <span className="text-xs tabular-nums text-[var(--text-3)] w-11 text-right shrink-0">
         {item.duration > 0 ? formatDuration(item.duration) : '—'}
       </span>
     </div>

@@ -54,16 +54,16 @@ export function QueueDrawer() {
   return (
     <aside
       aria-label="Playback Queue"
-      className={`fixed top-0 right-0 z-50 w-full sm:w-96 bg-[#0e0e10]/98 backdrop-blur-xl border-l border-white/10 shadow-2xl flex flex-col ${
+      className={`fixed top-0 right-0 z-50 w-full sm:w-96 bg-[#0e0e10]/98 backdrop-blur-xl border-l border-[var(--border)] shadow-2xl flex flex-col ${
         hasQueue
           ? 'bottom-[calc(7.5rem+env(safe-area-inset-bottom))] lg:bottom-[88px]'
           : 'bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0'
       }`}
     >
-      <div className="h-14 px-4 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <div className="h-14 px-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
-          <ListMusic className="h-4 w-4 text-[#1ed760]" />
-          <h2 className="text-sm font-semibold text-white">Queue ({queue.length})</h2>
+          <ListMusic className="h-4 w-4 text-[var(--accent)]" />
+          <h2 className="text-sm font-semibold text-[var(--text)]">Queue ({queue.length})</h2>
         </div>
         <div className="flex items-center gap-1.5">
           {queue.length > 0 && (
@@ -71,16 +71,16 @@ export function QueueDrawer() {
               <button
                 type="button"
                 onClick={() => void handleSaveAsPlaylist()}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1 text-[11px] text-zinc-200 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] px-2.5 py-1 text-[11px] text-[var(--text)] cursor-pointer"
                 title="Save current queue as a playlist"
               >
-                <Plus className="h-3 w-3 text-[#1ed760]" />
+                <Plus className="h-3 w-3 text-[var(--accent)]" />
                 <span>Save</span>
               </button>
               <button
                 type="button"
                 onClick={clearQueue}
-                className="rounded-lg border border-white/10 bg-white/5 hover:bg-rose-500/15 hover:text-rose-300 px-2.5 py-1 text-[11px] text-zinc-300 cursor-pointer"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-rose-500/15 hover:text-rose-300 px-2.5 py-1 text-[11px] text-[var(--text-2)] cursor-pointer"
               >
                 Clear
               </button>
@@ -90,7 +90,7 @@ export function QueueDrawer() {
             type="button"
             onClick={() => setQueueOpen(false)}
             aria-label="Close queue"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -98,19 +98,19 @@ export function QueueDrawer() {
       </div>
 
       {savedNotice && (
-        <div className="px-4 py-2 bg-[#1ed760]/15 border-b border-[#1ed760]/30 text-xs text-[#1ed760]">
+        <div className="px-4 py-2 bg-[var(--accent)]/15 border-b border-[var(--accent)]/30 text-xs text-[var(--accent)]">
           {savedNotice}
         </div>
       )}
 
-      <div className="px-4 py-2.5 border-b border-white/5 bg-white/[0.02] flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 py-2.5 border-b border-[var(--border)] bg-white/[0.02] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Radio className={`h-3.5 w-3.5 shrink-0 ${autoplayRadio ? 'text-[#1ed760]' : 'text-zinc-500'} ${radioSeeding ? 'animate-pulse' : ''}`} />
+          <Radio className={`h-3.5 w-3.5 shrink-0 ${autoplayRadio ? 'text-[var(--accent)]' : 'text-[var(--text-3)]'} ${radioSeeding ? 'animate-pulse' : ''}`} />
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-zinc-200 truncate">
+            <p className="text-[11px] font-medium text-[var(--text)] truncate">
               {radioSeeding ? 'Fetching Radio tracks...' : 'Autoplay Radio'}
             </p>
-            <p className="text-[10px] text-zinc-500 truncate">
+            <p className="text-[10px] text-[var(--text-3)] truncate">
               Never repeats within last 20 plays
             </p>
           </div>
@@ -121,7 +121,7 @@ export function QueueDrawer() {
               type="button"
               onClick={() => void playRadio(currentTrack)}
               disabled={radioSeeding}
-              className="rounded-md bg-white/5 hover:bg-white/10 px-2 py-1 text-[10px] font-medium text-[#1ed760] cursor-pointer disabled:opacity-50"
+              className="rounded-md bg-[var(--surface)] hover:bg-[var(--surface)] px-2 py-1 text-[10px] font-medium text-[var(--accent)] cursor-pointer disabled:opacity-50"
             >
               Seed
             </button>
@@ -133,7 +133,7 @@ export function QueueDrawer() {
             aria-label="Toggle autoplay radio continuation"
             onClick={() => setAutoplayRadio(!autoplayRadio)}
             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
-              autoplayRadio ? 'bg-[#1ed760]' : 'bg-zinc-700'
+              autoplayRadio ? 'bg-[var(--accent)]' : 'bg-zinc-700'
             }`}
           >
             <span
@@ -147,9 +147,9 @@ export function QueueDrawer() {
 
       <div className="flex-1 overflow-y-auto p-3 space-y-1">
         {queue.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center p-6 text-zinc-500 space-y-2">
-            <ListMusic className="h-8 w-8 text-zinc-700" />
-            <p className="text-sm text-zinc-400">Your queue is empty</p>
+          <div className="h-full flex flex-col items-center justify-center text-center p-6 text-[var(--text-3)] space-y-2">
+            <ListMusic className="h-8 w-8 text-[var(--text-3)]" />
+            <p className="text-sm text-[var(--text-2)]">Your queue is empty</p>
             <p className="text-xs">Play a track or use Add to Queue from Search or Library.</p>
           </div>
         ) : (
@@ -172,8 +172,8 @@ export function QueueDrawer() {
                 onDragEnd={() => setDragIndex(null)}
                 className={`group rounded-xl p-2 flex items-center gap-2.5 border transition-colors ${
                   isCurrent
-                    ? 'border-[#1ed760]/40 bg-[#18211b]'
-                    : 'border-transparent hover:bg-white/5'
+                    ? 'border-[var(--accent)]/40 bg-[var(--surface-hover)]'
+                    : 'border-transparent hover:bg-[var(--surface)]'
                 } ${isUnavailable ? 'opacity-45 grayscale' : ''}`}
               >
                 <button
@@ -181,16 +181,16 @@ export function QueueDrawer() {
                   onClick={() => void jumpToQueueIndex(idx)}
                   className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
                 >
-                  <div className="relative h-10 w-10 rounded-md overflow-hidden bg-zinc-900 shrink-0">
+                  <div className="relative h-10 w-10 rounded-md overflow-hidden bg-[var(--surface)] shrink-0">
                     <TrackArtwork
                       src={track.artwork}
                       alt={track.title}
                       unavailable={isUnavailable}
-                      iconClassName="h-4 w-4 text-zinc-600"
+                      iconClassName="h-4 w-4 text-[var(--text-3)]"
                     />
                     {!isCurrent && (
                       <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <Play className="h-3.5 w-3.5 text-white fill-current" />
+                        <Play className="h-3.5 w-3.5 text-[var(--text)] fill-current" />
                       </span>
                     )}
                   </div>
@@ -199,7 +199,7 @@ export function QueueDrawer() {
                     <div className="flex items-center gap-1.5 min-w-0">
                       <p
                         className={`text-xs font-medium truncate ${
-                          isCurrent ? 'text-[#1ed760]' : 'text-white'
+                          isCurrent ? 'text-[var(--accent)]' : 'text-[var(--text)]'
                         }`}
                       >
                         {track.title}
@@ -210,7 +210,7 @@ export function QueueDrawer() {
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-zinc-400 truncate">
+                    <p className="text-[11px] text-[var(--text-2)] truncate">
                       {isCurrent && status === 'playing' ? 'Playing · ' : ''}
                       {track.artist}
                       {track.duration > 0 ? ` · ${formatDuration(track.duration)}` : ''}
@@ -224,7 +224,7 @@ export function QueueDrawer() {
                     disabled={idx === 0}
                     onClick={() => moveQueueItem(idx, idx - 1)}
                     aria-label={`Move ${track.title} up in queue`}
-                    className="p-1 rounded text-zinc-500 hover:text-white disabled:opacity-25 cursor-pointer"
+                    className="p-1 rounded text-[var(--text-3)] hover:text-[var(--text)] disabled:opacity-25 cursor-pointer"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
@@ -233,7 +233,7 @@ export function QueueDrawer() {
                     disabled={idx === queue.length - 1}
                     onClick={() => moveQueueItem(idx, idx + 1)}
                     aria-label={`Move ${track.title} down in queue`}
-                    className="p-1 rounded text-zinc-500 hover:text-white disabled:opacity-25 cursor-pointer"
+                    className="p-1 rounded text-[var(--text-3)] hover:text-[var(--text)] disabled:opacity-25 cursor-pointer"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
@@ -241,7 +241,7 @@ export function QueueDrawer() {
                     type="button"
                     onClick={() => removeFromQueue(idx)}
                     aria-label={`Remove ${track.title} from queue`}
-                    className="p-1 rounded text-zinc-500 hover:text-rose-400 cursor-pointer"
+                    className="p-1 rounded text-[var(--text-3)] hover:text-rose-400 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

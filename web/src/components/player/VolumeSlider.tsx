@@ -70,7 +70,7 @@ export function VolumeSlider({
         onClick={onToggleMute}
         aria-label={muted ? 'Unmute' : 'Mute'}
         title={muted ? 'Unmute (M)' : 'Mute (M)'}
-        className="text-zinc-400 hover:text-white transition-colors p-1 cursor-pointer"
+        className="text-[var(--text-2)] hover:text-[var(--text)] transition-colors p-1 cursor-pointer"
       >
         <VolumeIcon className="h-4 w-4" />
       </button>
@@ -90,9 +90,9 @@ export function VolumeSlider({
         onKeyDown={handleKeyDown}
         className="w-24 h-4 flex items-center cursor-pointer touch-none group focus:outline-none"
       >
-        <div className="relative w-full h-1 group-hover:h-1.5 transition-[height] rounded-full bg-white/15">
+        <div className="relative w-full h-1 group-hover:h-1.5 transition-[height] rounded-full bg-[var(--surface-hover)]">
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-white group-hover:bg-[#1ed760] transition-colors"
+            className="absolute inset-y-0 left-0 rounded-full bg-white group-hover:bg-[var(--accent)] transition-colors"
             style={{ width: `${effectivePct}%` }}
           />
           <div

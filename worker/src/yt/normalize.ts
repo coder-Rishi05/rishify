@@ -101,11 +101,25 @@ function pickBestArtwork(item: RawMusicListItem, fallbackVideoId?: string, kind?
   return '';
 }
 
+function richTextToString(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (value == null) return '';
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    if (typeof record.text === 'string') return record.text;
+    if (typeof record.toString === 'function') {
+      const text = value.toString();
+      if (text && text !== '[object Object]') return text;
+    }
+  }
+  return String(value);
+}
+
 function detectExplicit(badges?: RawBadge[]): boolean {
   if (!Array.isArray(badges)) return false;
   return badges.some((b) => {
-    const icon = (b.icon_type ?? '').toUpperCase();
-    const label = (b.label ?? b.tooltip ?? '').toUpperCase();
+    const icon = richTextToString(b.icon_type).toUpperCase();
+    const label = richTextToString(b.label ?? b.tooltip).toUpperCase();
     return icon.includes('EXPLICIT') || label.includes('EXPLICIT');
   });
 }

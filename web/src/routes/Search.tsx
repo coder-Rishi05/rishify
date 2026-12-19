@@ -31,13 +31,13 @@ function ListSkeleton() {
     <div className="space-y-0.5" aria-busy="true" aria-label="Loading search results">
       {Array.from({ length: 8 }).map((_, i) => (
         <div key={i} className="h-16 px-3 rounded-xl flex items-center gap-3 animate-pulse">
-          <div className="w-7 h-3 rounded bg-white/10 shrink-0" />
-          <div className="h-11 w-11 rounded-md bg-white/10 shrink-0" />
+          <div className="w-7 h-3 rounded bg-[var(--surface)] shrink-0" />
+          <div className="h-11 w-11 rounded-md bg-[var(--surface)] shrink-0" />
           <div className="flex-1 space-y-2">
-            <div className="h-3.5 w-48 max-w-[60%] rounded bg-white/10" />
-            <div className="h-3 w-32 max-w-[40%] rounded bg-white/5" />
+            <div className="h-3.5 w-48 max-w-[60%] rounded bg-[var(--surface)]" />
+            <div className="h-3 w-32 max-w-[40%] rounded bg-[var(--surface)]" />
           </div>
-          <div className="w-10 h-3 rounded bg-white/10 shrink-0" />
+          <div className="w-10 h-3 rounded bg-[var(--surface)] shrink-0" />
         </div>
       ))}
     </div>
@@ -52,10 +52,10 @@ function GridSkeleton() {
       aria-label="Loading catalog cards"
     >
       {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-white/10 bg-[#141414] p-3.5 animate-pulse">
-          <div className="w-full aspect-square rounded-lg bg-white/10 mb-3" />
-          <div className="h-3.5 w-3/4 rounded bg-white/10 mb-2" />
-          <div className="h-3 w-1/2 rounded bg-white/5" />
+        <div key={i} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 animate-pulse">
+          <div className="w-full aspect-square rounded-lg bg-[var(--surface)] mb-3" />
+          <div className="h-3.5 w-3/4 rounded bg-[var(--surface)] mb-2" />
+          <div className="h-3 w-1/2 rounded bg-[var(--surface)]" />
         </div>
       ))}
     </div>
@@ -183,7 +183,7 @@ export function Search() {
     <div className="space-y-6">
       {/* Search Input + Suggestions */}
       <div className="relative max-w-2xl">
-        <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none" />
+        <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-2)] pointer-events-none" />
         <input
           id="catalog-search-input"
           name="q"
@@ -203,14 +203,14 @@ export function Search() {
           aria-label="Search music catalog"
           aria-autocomplete="list"
           aria-expanded={suggestOpen && suggestions.length > 0}
-          className="w-full rounded-full border border-white/10 bg-[#141414] pl-10 pr-10 py-3 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1ed760] transition-colors"
+          className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-10 py-3 text-sm text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)] transition-colors"
         />
         {query && (
           <button
             type="button"
             onClick={() => commitQuery('')}
             aria-label="Clear search"
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-2)] hover:text-[var(--text)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -220,7 +220,7 @@ export function Search() {
           <ul
             role="listbox"
             aria-label="Search suggestions"
-            className="absolute z-30 left-0 right-0 mt-2 rounded-2xl border border-white/10 bg-[#161618] shadow-2xl overflow-hidden py-1.5"
+            className="absolute z-30 left-0 right-0 mt-2 rounded-2xl border border-[var(--border)] bg-[#161618] shadow-2xl overflow-hidden py-1.5"
           >
             {suggestions.map((suggestion, idx) => (
               <li key={suggestion}>
@@ -234,11 +234,11 @@ export function Search() {
                   }}
                   className={`w-full text-left px-4 py-2 text-sm flex items-center gap-3 cursor-pointer ${
                     highlightIdx === idx
-                      ? 'bg-white/10 text-white'
-                      : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+                      ? 'bg-[var(--surface)] text-[var(--text)]'
+                      : 'text-[var(--text-2)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
                   }`}
                 >
-                  <SearchIcon className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                  <SearchIcon className="h-3.5 w-3.5 text-[var(--text-3)] shrink-0" />
                   <span className="truncate">{suggestion}</span>
                 </button>
               </li>
@@ -266,8 +266,8 @@ export function Search() {
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
               className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1ed760] ${
                 active
-                  ? 'bg-[#1ed760] text-black'
-                  : 'bg-[#18181b] text-zinc-300 hover:bg-white/10 hover:text-white border border-white/10'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                  : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)] hover:text-[var(--text)] border border-[var(--border)]'
               }`}
             >
               {tab.label}
@@ -282,14 +282,14 @@ export function Search() {
           {recentSearches.length > 0 && (
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-zinc-500" />
+                <h2 className="text-sm font-semibold text-[var(--text-2)] flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-[var(--text-3)]" />
                   <span>Recent Searches</span>
                 </h2>
                 <button
                   type="button"
                   onClick={clearRecent}
-                  className="text-xs text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                  className="text-xs text-[var(--text-3)] hover:text-[var(--text-2)] cursor-pointer"
                 >
                   Clear
                 </button>
@@ -300,7 +300,7 @@ export function Search() {
                     key={term}
                     type="button"
                     onClick={() => commitQuery(term)}
-                    className="rounded-full border border-white/10 bg-[#141414] hover:bg-white/10 px-3.5 py-1.5 text-xs text-zinc-200 transition-colors cursor-pointer"
+                    className="rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] px-3.5 py-1.5 text-xs text-[var(--text)] transition-colors cursor-pointer"
                   >
                     {term}
                   </button>
@@ -310,8 +310,8 @@ export function Search() {
           )}
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#1ed760]" />
+            <h2 className="text-sm font-semibold text-[var(--text-2)] flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[var(--accent)]" />
               <span>Browse by Mood</span>
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -320,7 +320,7 @@ export function Search() {
                   key={mood}
                   type="button"
                   onClick={() => commitQuery(mood, 'song')}
-                  className="rounded-xl border border-white/10 bg-gradient-to-br from-[#171b18] to-[#111113] hover:border-[#1ed760]/40 p-4 text-left text-sm font-semibold text-white transition-colors cursor-pointer"
+                  className="rounded-xl border border-[var(--border)] bg-gradient-to-br from-[#171b18] to-[#111113] hover:border-[var(--accent)]/40 p-4 text-left text-sm font-semibold text-[var(--text)] transition-colors cursor-pointer"
                 >
                   {mood}
                 </button>
@@ -342,9 +342,9 @@ export function Search() {
 
       {/* Zero Results Empty State */}
       {debouncedQuery && !loading && !error && items.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-white/10 bg-[#141414]/60 p-10 text-center space-y-2">
-          <p className="text-sm font-medium text-white">No {type}s found for &ldquo;{debouncedQuery}&rdquo;</p>
-          <p className="text-xs text-zinc-500">
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/60 p-10 text-center space-y-2">
+          <p className="text-sm font-medium text-[var(--text)]">No {type}s found for &ldquo;{debouncedQuery}&rdquo;</p>
+          <p className="text-xs text-[var(--text-3)]">
             Try a different spelling or switch to another category tab above.
           </p>
         </div>
@@ -382,9 +382,9 @@ export function Search() {
                 type="button"
                 onClick={() => void loadMore()}
                 disabled={loadingMore}
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#141414] hover:bg-white/10 disabled:opacity-60 px-5 py-2 text-xs font-semibold text-zinc-200 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] disabled:opacity-60 px-5 py-2 text-xs font-semibold text-[var(--text)] transition-colors cursor-pointer"
               >
-                {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1ed760]" />}
+                {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />}
                 <span>{loadingMore ? 'Loading more...' : `Load more (${items.length} loaded)`}</span>
               </button>
             </div>

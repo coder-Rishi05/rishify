@@ -30,12 +30,12 @@ export function TrackCard({ item, isActive = false, onSelect }: TrackCardProps) 
       onKeyDown={handleKeyDown}
       className={`group relative text-left rounded-xl border p-3.5 transition-colors cursor-pointer min-w-[160px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1ed760] ${
         isActive
-          ? 'border-[#1ed760]/60 bg-[#18211b]'
-          : 'border-white/10 bg-[#141414] hover:bg-[#1b1b1b]'
+          ? 'border-[var(--accent)]/60 bg-[var(--surface-hover)]'
+          : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)]'
       } ${item.unavailable ? 'opacity-45 grayscale' : ''}`}
     >
       <div
-        className={`relative w-full aspect-square overflow-hidden bg-zinc-900 mb-3 ${
+        className={`relative w-full aspect-square overflow-hidden bg-[var(--surface)] mb-3 ${
           isArtist ? 'rounded-full' : 'rounded-lg'
         }`}
       >
@@ -44,13 +44,13 @@ export function TrackCard({ item, isActive = false, onSelect }: TrackCardProps) 
           alt={item.title}
           unavailable={item.unavailable}
           lazy
-          iconClassName="h-9 w-9 text-zinc-700"
+          iconClassName="h-9 w-9 text-[var(--text-3)]"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
 
         <span
           aria-hidden="true"
-          className="absolute right-2.5 bottom-2.5 h-10 w-10 rounded-full bg-[#1ed760] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all"
+          className="absolute right-2.5 bottom-2.5 h-10 w-10 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-xl opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all"
         >
           <Play className="h-4 w-4 fill-current ml-0.5" />
         </span>
@@ -61,19 +61,19 @@ export function TrackCard({ item, isActive = false, onSelect }: TrackCardProps) 
           <div className="flex items-center gap-1.5 min-w-0">
             <p
               className={`text-sm font-semibold truncate ${
-                isActive ? 'text-[#1ed760]' : 'text-white'
+                isActive ? 'text-[var(--accent)]' : 'text-[var(--text)]'
               }`}
             >
               {item.title}
             </p>
             {item.explicit && (
-              <span className="shrink-0 rounded bg-zinc-700/80 px-1 py-0.2 text-[9px] font-bold text-zinc-200">
+              <span className="shrink-0 rounded bg-zinc-700/80 px-1 py-0.2 text-[9px] font-bold text-[var(--text)]">
                 E
               </span>
             )}
           </div>
 
-          <p className="text-xs text-zinc-400 truncate mt-0.5">
+          <p className="text-xs text-[var(--text-2)] truncate mt-0.5">
             {item.unavailable
               ? 'unavailable'
               : isArtist

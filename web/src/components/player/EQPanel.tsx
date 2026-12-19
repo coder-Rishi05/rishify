@@ -159,10 +159,10 @@ function SpectrumCanvas({ eqGains, playing }: { eqGains: number[]; playing: bool
   }, []);
 
   return (
-    <div className="relative rounded-xl border border-white/10 bg-[#08080a] p-2.5 overflow-hidden">
-      <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500 mb-1.5 px-0.5">
-        <span className="inline-flex items-center gap-1.5 text-zinc-300">
-          <Activity className="h-3 w-3 text-[#1ed760]" />
+    <div className="relative rounded-xl border border-[var(--border)] bg-[#08080a] p-2.5 overflow-hidden">
+      <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-3)] mb-1.5 px-0.5">
+        <span className="inline-flex items-center gap-1.5 text-[var(--text-2)]">
+          <Activity className="h-3 w-3 text-[var(--accent)]" />
           <span>Live Spectrum &amp; EQ Curve</span>
         </span>
         <span>+12 / 0 / -12 dB</span>
@@ -254,19 +254,19 @@ export function EQPanel() {
   return (
     <aside
       aria-label="Audio Studio Controls"
-      className={`fixed top-0 right-0 z-50 w-full sm:w-[420px] bg-[#0e0e10]/98 backdrop-blur-xl border-l border-white/10 shadow-2xl flex flex-col ${
+      className={`fixed top-0 right-0 z-50 w-full sm:w-[420px] bg-[#0e0e10]/98 backdrop-blur-xl border-l border-[var(--border)] shadow-2xl flex flex-col ${
         hasQueue
           ? 'bottom-[calc(7.5rem+env(safe-area-inset-bottom))] lg:bottom-[88px]'
           : 'bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0'
       }`}
     >
       {/* Header */}
-      <div className="h-14 px-4 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <div className="h-14 px-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-[#1ed760]" />
-          <h2 className="text-sm font-semibold text-white">Audio Studio &amp; FX</h2>
+          <SlidersHorizontal className="h-4 w-4 text-[var(--accent)]" />
+          <h2 className="text-sm font-semibold text-[var(--text)]">Audio Studio &amp; FX</h2>
           {isCrossfading && (
-            <span className="rounded-full bg-[#1ed760]/15 border border-[#1ed760]/30 px-2 py-0.5 text-[10px] font-medium text-[#1ed760]">
+            <span className="rounded-full bg-[var(--accent)]/15 border border-[var(--accent)]/30 px-2 py-0.5 text-[10px] font-medium text-[var(--accent)]">
               Crossfading
             </span>
           )}
@@ -275,7 +275,7 @@ export function EQPanel() {
           type="button"
           onClick={() => setEqOpen(false)}
           aria-label="Close audio controls"
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+          className="p-1.5 rounded-lg text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -287,20 +287,20 @@ export function EQPanel() {
         <SpectrumCanvas eqGains={eqGains} playing={isPlaying} />
 
         {/* Equalizer Section */}
-        <section className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-3">
+        <section className="rounded-xl border border-[var(--border)] bg-white/[0.02] p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-2)]">
                 10-Band Equalizer
               </h3>
-              <p className="text-[11px] text-zinc-500">
-                Preset: <span className="text-[#1ed760] font-medium">{eqPreset}</span>
+              <p className="text-[11px] text-[var(--text-3)]">
+                Preset: <span className="text-[var(--accent)] font-medium">{eqPreset}</span>
               </p>
             </div>
             <button
               type="button"
               onClick={resetEQ}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1 text-[11px] text-zinc-300 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] px-2.5 py-1 text-[11px] text-[var(--text-2)] cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Flat</span>
@@ -319,8 +319,8 @@ export function EQPanel() {
                   aria-pressed={active}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#1ed760] text-black'
-                      : 'bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                      : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
                   }`}
                 >
                   {preset.name}
@@ -335,7 +335,7 @@ export function EQPanel() {
               const gain = eqGains[idx] ?? 0;
               return (
                 <div key={freq} className="flex flex-col items-center gap-1.5">
-                  <span className="text-[10px] font-mono tabular-nums text-zinc-400">
+                  <span className="text-[10px] font-mono tabular-nums text-[var(--text-2)]">
                     {gain > 0 ? `+${gain}` : gain}
                   </span>
                   <div className="h-28 flex items-center justify-center">
@@ -362,10 +362,10 @@ export function EQPanel() {
                         writingMode: 'vertical-lr',
                         direction: 'rtl',
                       }}
-                      className="h-24 w-5 accent-[#1ed760] cursor-pointer"
+                      className="h-24 w-5 accent-[var(--accent)] cursor-pointer"
                     />
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-500">
+                  <span className="text-[10px] font-mono text-[var(--text-3)]">
                     {formatBandLabel(freq)}
                   </span>
                 </div>
@@ -375,20 +375,20 @@ export function EQPanel() {
         </section>
 
         {/* Transitions: Crossfade & Gapless */}
-        <section className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-3.5">
+        <section className="rounded-xl border border-[var(--border)] bg-white/[0.02] p-3.5 space-y-3.5">
           <div className="flex items-center gap-2">
-            <AudioLines className="h-4 w-4 text-[#1ed760]" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+            <AudioLines className="h-4 w-4 text-[var(--accent)]" />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-2)]">
               Transitions
             </h3>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <label htmlFor="crossfade-slider" className="text-zinc-300 font-medium">
+              <label htmlFor="crossfade-slider" className="text-[var(--text-2)] font-medium">
                 Crossfade Duration
               </label>
-              <span className="font-mono tabular-nums text-[#1ed760]">
+              <span className="font-mono tabular-nums text-[var(--accent)]">
                 {fadeSeconds > 0 ? `${fadeSeconds.toFixed(1)}s` : 'Off'}
               </span>
             </div>
@@ -401,19 +401,19 @@ export function EQPanel() {
               step={0.5}
               value={fadeSeconds}
               onChange={(e) => setFadeSeconds(Number(e.target.value))}
-              className="w-full accent-[#1ed760] cursor-pointer"
+              className="w-full accent-[var(--accent)] cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] text-zinc-500 font-mono">
+            <div className="flex justify-between text-[10px] text-[var(--text-3)] font-mono">
               <span>0s (Gapless)</span>
               <span>6s</span>
               <span>12s</span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-1 border-t border-white/5">
+          <div className="flex items-center justify-between gap-3 pt-1 border-t border-[var(--border)]">
             <div>
-              <p className="text-xs font-medium text-zinc-200">Gapless Playback</p>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-xs font-medium text-[var(--text)]">Gapless Playback</p>
+              <p className="text-[11px] text-[var(--text-3)]">
                 {fadeSeconds > 0
                   ? 'Active when Crossfade is set to 0s'
                   : 'Preloads next track 8s early and swaps cleanly'}
@@ -426,7 +426,7 @@ export function EQPanel() {
               aria-label="Toggle gapless playback"
               onClick={() => setGapless(!gapless)}
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                gapless ? 'bg-[#1ed760]' : 'bg-zinc-700'
+                gapless ? 'bg-[var(--accent)]' : 'bg-zinc-700'
               }`}
             >
               <span
@@ -439,13 +439,13 @@ export function EQPanel() {
         </section>
 
         {/* Loudness Normalization & Playback Speed */}
-        <section className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-3.5">
+        <section className="rounded-xl border border-[var(--border)] bg-white/[0.02] p-3.5 space-y-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-start gap-2">
-              <Sparkles className="h-4 w-4 text-[#1ed760] shrink-0 mt-0.5" />
+              <Sparkles className="h-4 w-4 text-[var(--accent)] shrink-0 mt-0.5" />
               <div>
-                <p className="text-xs font-medium text-zinc-200">Volume Normalization</p>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-xs font-medium text-[var(--text)]">Volume Normalization</p>
+                <p className="text-[11px] text-[var(--text-3)]">
                   {!normalization
                     ? 'Bypassed (0.0 dB pre-gain)'
                     : normMeasuredRmsDb !== null
@@ -461,7 +461,7 @@ export function EQPanel() {
               aria-label="Toggle volume normalization"
               onClick={() => setNormalization(!normalization)}
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                normalization ? 'bg-[#1ed760]' : 'bg-zinc-700'
+                normalization ? 'bg-[var(--accent)]' : 'bg-zinc-700'
               }`}
             >
               <span
@@ -472,16 +472,16 @@ export function EQPanel() {
             </button>
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-white/5">
+          <div className="space-y-2 pt-2 border-t border-[var(--border)]">
             <div className="flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 text-zinc-300 font-medium">
-                <Gauge className="h-3.5 w-3.5 text-[#1ed760]" />
+              <span className="inline-flex items-center gap-1.5 text-[var(--text-2)] font-medium">
+                <Gauge className="h-3.5 w-3.5 text-[var(--accent)]" />
                 <label htmlFor="speed-slider">Playback Speed</label>
-                <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">
+                <span className="rounded bg-[var(--surface)] px-1.5 py-0.5 text-[10px] text-[var(--text-2)]">
                   Pitch preserved
                 </span>
               </span>
-              <span className="font-mono tabular-nums text-[#1ed760]">
+              <span className="font-mono tabular-nums text-[var(--accent)]">
                 {playbackRate.toFixed(2)}x
               </span>
             </div>
@@ -495,7 +495,7 @@ export function EQPanel() {
               step={0.05}
               value={playbackRate}
               onChange={(e) => setPlaybackRate(Number(e.target.value))}
-              className="w-full accent-[#1ed760] cursor-pointer"
+              className="w-full accent-[var(--accent)] cursor-pointer"
             />
 
             <div className="flex flex-wrap gap-1.5">
@@ -508,8 +508,8 @@ export function EQPanel() {
                     onClick={() => setPlaybackRate(rate)}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-mono transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#1ed760] text-black font-semibold'
-                        : 'bg-white/5 text-zinc-300 hover:bg-white/10'
+                        ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
+                        : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)]'
                     }`}
                   >
                     {rate}x
@@ -521,16 +521,16 @@ export function EQPanel() {
         </section>
 
         {/* Sleep Timer */}
-        <section className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-2.5">
+        <section className="rounded-xl border border-[var(--border)] bg-white/[0.02] p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Moon className="h-4 w-4 text-[#1ed760]" />
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              <Moon className="h-4 w-4 text-[var(--accent)]" />
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-2)]">
                 Sleep Timer
               </h3>
             </div>
             {sleepTimerMode !== 'off' && (
-              <span className="text-xs font-mono tabular-nums text-[#1ed760]">
+              <span className="text-xs font-mono tabular-nums text-[var(--accent)]">
                 {sleepTimerMode === 'end-of-track'
                   ? 'End of track'
                   : sleepRemainingSec !== null
@@ -546,8 +546,8 @@ export function EQPanel() {
               onClick={clearSleepTimer}
               className={`rounded-lg px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
                 sleepTimerMode === 'off'
-                  ? 'bg-white/15 text-white font-medium'
-                  : 'bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white'
+                  ? 'bg-[var(--surface-hover)] text-[var(--text)] font-medium'
+                  : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
               }`}
             >
               Off
@@ -557,7 +557,7 @@ export function EQPanel() {
                 key={mins}
                 type="button"
                 onClick={() => startSleepTimer(mins)}
-                className="rounded-lg bg-white/5 hover:bg-white/10 px-2.5 py-1 text-[11px] text-zinc-300 cursor-pointer"
+                className="rounded-lg bg-[var(--surface)] hover:bg-[var(--surface)] px-2.5 py-1 text-[11px] text-[var(--text-2)] cursor-pointer"
               >
                 {mins}m
               </button>
@@ -567,8 +567,8 @@ export function EQPanel() {
               onClick={setSleepEndOfTrack}
               className={`rounded-lg px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
                 sleepTimerMode === 'end-of-track'
-                  ? 'bg-[#1ed760] text-black font-semibold'
-                  : 'bg-white/5 text-zinc-300 hover:bg-white/10'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
+                  : 'bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface)]'
               }`}
             >
               End of track
@@ -577,11 +577,11 @@ export function EQPanel() {
         </section>
 
         {/* Audio Output Device */}
-        <section className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-2.5">
+        <section className="rounded-xl border border-[var(--border)] bg-white/[0.02] p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Speaker className="h-4 w-4 text-[#1ed760]" />
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              <Speaker className="h-4 w-4 text-[var(--accent)]" />
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-2)]">
                 Audio Output Device
               </h3>
             </div>
@@ -590,7 +590,7 @@ export function EQPanel() {
                 type="button"
                 onClick={() => void refreshDevices()}
                 aria-label="Refresh output devices"
-                className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="p-1 rounded-lg text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${devicesLoading ? 'animate-spin' : ''}`} />
               </button>
@@ -598,15 +598,15 @@ export function EQPanel() {
           </div>
 
           {!sinkSupported ? (
-            <div className="flex items-start gap-2 rounded-lg bg-white/5 px-3 py-2 text-[11px] text-zinc-400">
-              <Volume2 className="h-3.5 w-3.5 text-zinc-500 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-lg bg-[var(--surface)] px-3 py-2 text-[11px] text-[var(--text-2)]">
+              <Volume2 className="h-3.5 w-3.5 text-[var(--text-3)] shrink-0 mt-0.5" />
               <span>
                 Audio output routing (<code>setSinkId</code>) is not supported by this browser.
                 Playing via System Default output.
               </span>
             </div>
           ) : devices.length === 0 ? (
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-[var(--text-3)]">
               No enumerable output devices found — playing through System Default output.
             </p>
           ) : (
@@ -616,7 +616,7 @@ export function EQPanel() {
               aria-label="Select audio output device"
               value={devices.some((d) => d.deviceId === sinkId) ? sinkId : 'default'}
               onChange={(e) => void setOutputDevice(e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#1ed760]"
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
             >
               {devices.map((dev) => (
                 <option key={dev.deviceId} value={dev.deviceId}>

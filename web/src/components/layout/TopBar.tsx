@@ -1,23 +1,31 @@
+import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
+  Command,
   Download,
   ListMusic,
   LogOut,
   Mic2,
-  ShieldCheck,
+  Palette,
   SlidersHorizontal,
   WifiOff,
 } from 'lucide-react';
 import { pwaController } from '../../lib/pwa';
 import { usePlayerStore } from '../../store/player';
+import { useThemeStore } from '../../store/theme';
 import { useUiStore } from '../../store/ui';
 import { usePwaState } from '../pwa/InstallBanner';
+import { RishifyMark } from '../splash/RishifyMark';
 
-export function TopBar() {
+interface TopBarProps {
+  onOpenCommandPalette?: () => void;
+}
+
+export function TopBar({ onOpenCommandPalette }: TopBarProps) {
+  const navigate = useNavigate();
   const {
     health,
-    oauthEnabled,
     isOnline,
     queueOpen,
     toggleQueueOpen,
@@ -28,11 +36,15 @@ export function TopBar() {
     lock,
   } = useUiStore();
   const queueLen = usePlayerStore((s) => s.queue.length);
+  const isPlaying = usePlayerStore((s) => s.status === 'playing');
   const eqPreset = usePlayerStore((s) => s.eqPreset);
   const fadeSeconds = usePlayerStore((s) => s.fadeSeconds);
   const playbackRate = usePlayerStore((s) => s.playbackRate);
   const sleepTimerMode = usePlayerStore((s) => s.sleepTimerMode);
+  const theme = useThemeStore((s) => s.theme);
+  const isPixel = theme === 'pixel' || theme === 'pixel-gb';
   const pwa = usePwaState();
+
   const hasAudioFx =
     eqPreset !== 'Flat' ||
     fadeSeconds > 0 ||
@@ -40,68 +52,83 @@ export function TopBar() {
     sleepTimerMode !== 'off';
 
   return (
-    <header className="min-h-14 pt-[env(safe-area-inset-top)] shrink-0 border-b border-white/10 bg-[#0a0a0a]/90 backdrop-blur px-4 lg:px-6 flex items-center justify-between gap-4">
+    <header className="min-h-14 pt-[env(safe-area-inset-top)] shrink-0 border-b border-[var(--border)] px-4 lg:px-5 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2 lg:hidden">
-        <span className="font-bold text-base tracking-tight text-white">Rishify</span>
+        <span className="text-[var(--accent)] flex items-center">
+          <RishifyMark size={20} live={isPlaying} staticMark={!isPlaying} pixel={isPixel} />
+        </span>
+        <span className="font-bold text-base tracking-tight text-[var(--text)] lowercase">
+          rishify
+        </span>
       </div>
 
-      <div className="hidden lg:flex items-center gap-2 text-xs text-zinc-500">
-        <span>Zero-ad personal stream</span>
-      </div>
-
-      <div className="flex items-center gap-2">
-        {!isOnline && (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300">
-            <WifiOff className="h-3.5 w-3.5" />
-            <span>Offline</span>
-          </div>
-        )}
-
-        {isOnline && health && ((health.staleClients?.length ?? 0) > 0 || health.canaryOk === false) && (
-          <div
-            className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300"
-            title={`Degraded clients: ${health.staleClients?.join(', ') || 'canary failed'}${
-              health.canaryAge !== null ? ` · canary ${health.canaryAge}s ago` : ''
-            }`}
+      <div className="hidden lg:flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="inline-flex items-center gap-2 border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3 py-1.5 text-xs text-[var(--text-3)] transition-colors cursor-pointer"
+          style={{ borderRadius: 'var(--radius-md)' }}
+          aria-label="Open command palette"
+        >
+          <Command className="h-3.5 w-3.5" />
+          <span>Jump, search, switch theme...</span>
+          <kbd
+            className="ml-2 px-1.5 py-0.5 text-[10px] border border-[var(--border)] bg-[var(--bg-elev)] text-[var(--text-2)]"
+            style={{ fontFamily: 'var(--font-mono)', borderRadius: '4px' }}
           >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            <span>
-              {health.staleClients?.length
-                ? `Client degraded (${health.staleClients[0]})`
-                : 'Canary warning'}
-            </span>
+            Ctrl K
+          </kbd>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        {!isOnline && (
+          <div
+            className="inline-flex items-center gap-1.5 border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-500"
+            style={{ borderRadius: 'var(--radius-md)' }}
+          >
+            <WifiOff className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Offline</span>
           </div>
         )}
+
+        {isOnline &&
+          health &&
+          ((health.staleClients?.length ?? 0) > 0 || health.canaryOk === false) && (
+            <div
+              className="hidden md:inline-flex items-center gap-1.5 border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-500"
+              style={{ borderRadius: 'var(--radius-md)' }}
+              title={`Degraded clients: ${health.staleClients?.join(', ') || 'canary failed'}`}
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              <span>Degraded</span>
+            </div>
+          )}
 
         <div
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#141414] px-2.5 py-1 text-xs text-zinc-300"
-          title="Worker health status"
+          className="hidden xl:inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-2)]"
+          style={{ borderRadius: 'var(--radius-md)' }}
+          title="Worker health"
         >
           <Activity
             className={`h-3.5 w-3.5 ${
               !isOnline
-                ? 'text-zinc-500'
+                ? 'text-[var(--text-3)]'
                 : health?.ok
-                  ? 'text-[#1ed760]'
-                  : 'text-amber-400'
+                  ? 'text-[var(--success)]'
+                  : 'text-amber-500'
             }`}
           />
-          <span>{!isOnline ? 'Local Cache' : health?.ok ? 'Worker OK' : 'Checking'}</span>
+          <span>{!isOnline ? 'Local' : health?.ok ? 'Online' : 'Checking'}</span>
         </div>
-
-        {oauthEnabled && (
-          <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#1ed760]/30 bg-[#1ed760]/10 px-2.5 py-1 text-xs text-[#1ed760]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>OAuth</span>
-          </div>
-        )}
 
         {pwa.canInstall && !pwa.isStandalone && (
           <button
             type="button"
             onClick={() => void pwaController.promptInstall()}
             aria-label="Install Rishify app"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#1ed760]/40 bg-[#1ed760]/15 hover:bg-[#1ed760]/25 px-2.5 py-1 text-xs font-medium text-[#1ed760] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 border border-[var(--accent)]/40 bg-[var(--accent)]/15 hover:bg-[var(--accent)]/25 px-2.5 py-1 text-xs font-medium text-[var(--accent)] transition-colors cursor-pointer"
+            style={{ borderRadius: 'var(--radius-md)' }}
           >
             <Download className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Install</span>
@@ -110,14 +137,26 @@ export function TopBar() {
 
         <button
           type="button"
+          onClick={() => navigate('/settings?tab=appearance')}
+          aria-label="Appearance and themes"
+          title="Themes"
+          className="inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-2.5 py-1 text-xs text-[var(--text-2)] transition-colors cursor-pointer lg:hidden"
+          style={{ borderRadius: 'var(--radius-md)' }}
+        >
+          <Palette className="h-3.5 w-3.5 text-[var(--accent)]" />
+        </button>
+
+        <button
+          type="button"
           onClick={toggleNowPlayingOpen}
           aria-label="Open now playing and lyrics"
           aria-expanded={nowPlayingOpen}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
             nowPlayingOpen
-              ? 'border-[#1ed760]/40 bg-[#1ed760]/15 text-[#1ed760]'
-              : 'border-white/10 bg-[#141414] hover:bg-white/10 text-zinc-300'
+              ? 'border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--accent)]'
+              : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-2)]'
           }`}
+          style={{ borderRadius: 'var(--radius-md)' }}
         >
           <Mic2 className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Lyrics</span>
@@ -126,16 +165,17 @@ export function TopBar() {
         <button
           type="button"
           onClick={toggleEqOpen}
-          aria-label="Open audio studio"
+          aria-label="Open equalizer and audio effects"
           aria-expanded={eqOpen}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
             eqOpen || hasAudioFx
-              ? 'border-[#1ed760]/40 bg-[#1ed760]/15 text-[#1ed760]'
-              : 'border-white/10 bg-[#141414] hover:bg-white/10 text-zinc-300'
+              ? 'border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--accent)]'
+              : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-2)]'
           }`}
+          style={{ borderRadius: 'var(--radius-md)' }}
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Audio FX</span>
+          <span className="hidden sm:inline">EQ</span>
         </button>
 
         <button
@@ -143,25 +183,27 @@ export function TopBar() {
           onClick={toggleQueueOpen}
           aria-label="Open queue"
           aria-expanded={queueOpen}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
             queueOpen
-              ? 'border-[#1ed760]/40 bg-[#1ed760]/15 text-[#1ed760]'
-              : 'border-white/10 bg-[#141414] hover:bg-white/10 text-zinc-300'
+              ? 'border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--accent)]'
+              : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-2)]'
           }`}
+          style={{ borderRadius: 'var(--radius-md)' }}
         >
           <ListMusic className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Queue</span>
-          {queueLen > 0 && <span className="tabular-nums text-[11px]">({queueLen})</span>}
+          {queueLen > 0 && <span className="tabular-nums text-[11px]">{queueLen}</span>}
         </button>
 
         <button
           type="button"
           onClick={lock}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#141414] hover:bg-white/10 px-3 py-1 text-xs text-zinc-300 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-2.5 py-1 text-xs text-[var(--text-2)] transition-colors cursor-pointer"
+          style={{ borderRadius: 'var(--radius-md)' }}
           title="Lock session"
+          aria-label="Lock session"
         >
           <LogOut className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Lock</span>
         </button>
       </div>
     </header>

@@ -170,8 +170,63 @@ export async function createPlaylist(name: string, description?: string): Promis
     name: trimmed,
     description: description?.trim() || undefined,
     tracks: [],
+    source: 'local',
     createdAt: now,
     updatedAt: now,
+  });
+}
+
+export async function importYouTubePlaylist(input: {
+  name: string;
+  description?: string;
+  sourcePlaylistId: string;
+  sourceUrl: string;
+  tracks: TrackDTO[];
+}): Promise<number> {
+  const trimmed = input.name.trim() || 'YouTube Playlist';
+  const now = Date.now();
+  const sanitized = input.tracks.map((t) => sanitizeSnapshot(t));
+
+  return db.transaction('rw', db.tracks, db.playlists, async () => {
+    if (sanitized.length > 0) {
+      await db.tracks.bulkPut(sanitized.map((t) => ({ ...t, updatedAt: now })));
+    }
+    return db.playlists.add({
+      name: trimmed,
+      description: input.description?.trim() || undefined,
+      tracks: sanitized,
+      source: 'youtube',
+      sourcePlaylistId: input.sourcePlaylistId,
+      sourceUrl: input.sourceUrl,
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+}
+
+export async function syncPlaylistTracks(
+  playlistId: number,
+  incomingTracks: TrackDTO[],
+): Promise<number> {
+  const now = Date.now();
+  const sanitized = incomingTracks.map((t) => sanitizeSnapshot(t));
+
+  return db.transaction('rw', db.tracks, db.playlists, async () => {
+    const playlist = await db.playlists.get(playlistId);
+    if (!playlist) {
+      throw new Error('Playlist not found');
+    }
+
+    const existingIds = new Set(playlist.tracks.map((t) => t.id));
+    const additions = sanitized.filter((t) => !existingIds.has(t.id));
+    if (additions.length === 0) return 0;
+
+    await db.tracks.bulkPut(additions.map((t) => ({ ...t, updatedAt: now })));
+    await db.playlists.update(playlistId, {
+      tracks: [...playlist.tracks, ...additions],
+      updatedAt: now,
+    });
+    return additions.length;
   });
 }
 

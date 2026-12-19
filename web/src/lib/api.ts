@@ -73,6 +73,18 @@ export interface SponsorBlockResponse {
   segments: SponsorBlockSegment[];
 }
 
+export interface PlaylistImportResponse {
+  id: string;
+  sourceUrl: string;
+  title: string;
+  description?: string;
+  author?: string;
+  artwork?: string;
+  trackCount: number;
+  tracks: TrackDTO[];
+  truncated: boolean;
+}
+
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code?: string;
@@ -187,5 +199,9 @@ export const api = {
   sponsorBlock: (videoId: string, signal?: AbortSignal) => {
     const qs = new URLSearchParams({ videoId });
     return request<SponsorBlockResponse>(`/api/sponsorblock?${qs.toString()}`, { signal }, true);
+  },
+  importPlaylist: (urlOrId: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams({ url: urlOrId });
+    return request<PlaylistImportResponse>(`/api/playlist?${qs.toString()}`, { signal }, true);
   },
 };

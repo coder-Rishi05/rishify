@@ -290,18 +290,18 @@ export function Stats() {
       {/* Header + Year Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#1ed760]/30 bg-[#1ed760]/10 px-3 py-1 text-xs font-medium text-[#1ed760] mb-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-1 text-xs font-medium text-[var(--accent)] mb-2">
             <BarChart3 className="h-3.5 w-3.5" />
             <span>Local Listening Analytics</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Stats &amp; Yearly Wrap</h1>
-          <p className="text-xs text-zinc-400">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">Stats &amp; Yearly Wrap</h1>
+          <p className="text-xs text-[var(--text-2)]">
             100% local in IndexedDB — zero cloud tracking unless optional Last.fm scrobbling is enabled.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <label htmlFor="wrap-year-select" className="text-xs text-zinc-400">
+          <label htmlFor="wrap-year-select" className="text-xs text-[var(--text-2)]">
             Wrap Year:
           </label>
           <select
@@ -309,7 +309,7 @@ export function Stats() {
             name="wrapYear"
             value={selectedYear}
             onChange={(e) => setSelectedYear(Number(e.target.value))}
-            className="rounded-lg border border-white/10 bg-[#141414] px-3 py-1.5 text-xs font-medium text-white focus:outline-none focus:border-[#1ed760]"
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
           >
             {yearsAvailable.map((yr) => (
               <option key={yr} value={yr}>
@@ -322,47 +322,47 @@ export function Stats() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="rounded-xl border border-white/10 bg-[#141414] p-4">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-500">Time Listened</p>
-          <p className="mt-1 text-2xl font-bold text-white tabular-nums">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--text-3)]">Time Listened</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--text)] tabular-nums">
             {formatListeningDuration(analytics.totalSeconds)}
           </p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#141414] p-4">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-500">Total Plays</p>
-          <p className="mt-1 text-2xl font-bold text-white tabular-nums">{analytics.totalPlays}</p>
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--text-3)]">Total Plays</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--text)] tabular-nums">{analytics.totalPlays}</p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#141414] p-4">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-500">Scrobbles (50%/4m)</p>
-          <p className="mt-1 text-2xl font-bold text-[#1ed760] tabular-nums">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--text-3)]">Scrobbles (50%/4m)</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--accent)] tabular-nums">
             {analytics.scrobbleCount}
           </p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#141414] p-4">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-500">Unique Artists</p>
-          <p className="mt-1 text-2xl font-bold text-white tabular-nums">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--text-3)]">Unique Artists</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--text)] tabular-nums">
             {analytics.uniqueArtists}
           </p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#141414] p-4 col-span-2 lg:col-span-1">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-500">Favorites</p>
-          <p className="mt-1 text-2xl font-bold text-white tabular-nums flex items-center gap-2">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 col-span-2 lg:col-span-1">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--text-3)]">Favorites</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--text)] tabular-nums flex items-center gap-2">
             <span>{favCount}</span>
-            <Heart className="h-4 w-4 text-[#1ed760] fill-current" />
+            <Heart className="h-4 w-4 text-[var(--accent)] fill-current" />
           </p>
         </div>
       </div>
 
       {/* Yearly Wrap Spotlight */}
-      <section className="rounded-2xl border border-[#1ed760]/30 bg-gradient-to-br from-[#0e2618] via-[#121614] to-[#0a0a0a] p-6 space-y-5 shadow-xl">
+      <section className="rounded-2xl border border-[var(--accent)]/30 bg-gradient-to-br from-[#0e2618] via-[#121614] to-[#0a0a0a] p-6 space-y-5 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-xl bg-[#1ed760]/20 border border-[#1ed760]/40 flex items-center justify-center text-[#1ed760]">
+            <div className="h-11 w-11 rounded-xl bg-[var(--accent)]/20 border border-[var(--accent)]/40 flex items-center justify-center text-[var(--accent)]">
               <Award className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">Rishify Wrapped {selectedYear}</h2>
-              <p className="text-xs text-zinc-400">
+              <h2 className="text-lg font-bold text-[var(--text)]">Rishify Wrapped {selectedYear}</h2>
+              <p className="text-xs text-[var(--text-2)]">
                 {analytics.persona.label} · {analytics.persona.subtitle}
                 {analytics.usingRecentsEstimate ? ' · (seeded from recent listens)' : ''}
               </p>
@@ -374,7 +374,7 @@ export function Stats() {
               <button
                 type="button"
                 onClick={() => void playQueue(analytics.topTracks.map((t) => t.track), 0)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1ed760] hover:bg-[#3be477] text-black text-xs font-semibold px-4 py-2 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold px-4 py-2 cursor-pointer"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>Play Your Top Mix</span>
@@ -383,16 +383,16 @@ export function Stats() {
             <button
               type="button"
               onClick={() => void handleCopyWrap()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 text-xs text-white px-3.5 py-2 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)] text-xs text-[var(--text)] px-3.5 py-2 cursor-pointer"
             >
-              {copiedWrap ? <Check className="h-3.5 w-3.5 text-[#1ed760]" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedWrap ? <Check className="h-3.5 w-3.5 text-[var(--accent)]" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copiedWrap ? 'Copied!' : 'Copy Wrap'}</span>
             </button>
           </div>
         </div>
 
         {analytics.topTracks.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-black/25 p-6 text-center text-xs text-zinc-400">
+          <div className="rounded-xl border border-dashed border-[var(--border)] bg-black/25 p-6 text-center text-xs text-[var(--text-2)]">
             Play tracks across the year to unlock your {selectedYear} Wrapped summary!
           </div>
         ) : (
@@ -400,23 +400,23 @@ export function Stats() {
             {/* #1 Artist & Track Highlight */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {analytics.topArtists[0] && (
-                <div className="rounded-xl border border-white/10 bg-black/35 p-4 space-y-2.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#1ed760]">
+                <div className="rounded-xl border border-[var(--border)] bg-black/35 p-4 space-y-2.5">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--accent)]">
                     #1 Top Artist
                   </span>
                   <div className="flex items-center gap-3">
-                    <div className="h-14 w-14 rounded-lg overflow-hidden bg-zinc-900 shrink-0">
+                    <div className="h-14 w-14 rounded-lg overflow-hidden bg-[var(--surface)] shrink-0">
                       <TrackArtwork
                         src={analytics.topArtists[0].artwork}
                         alt={analytics.topArtists[0].artist}
-                        iconClassName="h-6 w-6 text-zinc-600"
+                        iconClassName="h-6 w-6 text-[var(--text-3)]"
                       />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-white truncate">
+                      <p className="text-sm font-bold text-[var(--text)] truncate">
                         {analytics.topArtists[0].artist}
                       </p>
-                      <p className="text-xs text-zinc-400">
+                      <p className="text-xs text-[var(--text-2)]">
                         {analytics.topArtists[0].plays} plays ·{' '}
                         {formatListeningDuration(analytics.topArtists[0].listenedSec)}
                       </p>
@@ -426,23 +426,23 @@ export function Stats() {
               )}
 
               {analytics.topTracks[0] && (
-                <div className="rounded-xl border border-white/10 bg-black/35 p-4 space-y-2.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#1ed760]">
+                <div className="rounded-xl border border-[var(--border)] bg-black/35 p-4 space-y-2.5">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--accent)]">
                     #1 Most Replayed
                   </span>
                   <div className="flex items-center gap-3">
-                    <div className="h-14 w-14 rounded-lg overflow-hidden bg-zinc-900 shrink-0">
+                    <div className="h-14 w-14 rounded-lg overflow-hidden bg-[var(--surface)] shrink-0">
                       <TrackArtwork
                         src={analytics.topTracks[0].track.artwork}
                         alt={analytics.topTracks[0].track.title}
-                        iconClassName="h-6 w-6 text-zinc-600"
+                        iconClassName="h-6 w-6 text-[var(--text-3)]"
                       />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-white truncate">
+                      <p className="text-sm font-bold text-[var(--text)] truncate">
                         {analytics.topTracks[0].track.title}
                       </p>
-                      <p className="text-xs text-zinc-400 truncate">
+                      <p className="text-xs text-[var(--text-2)] truncate">
                         {analytics.topTracks[0].track.artist} · {analytics.topTracks[0].plays} plays
                       </p>
                     </div>
@@ -452,27 +452,27 @@ export function Stats() {
             </div>
 
             {/* Top 5 Tracks Leaderboard */}
-            <div className="rounded-xl border border-white/10 bg-black/35 p-4 space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">
+            <div className="rounded-xl border border-[var(--border)] bg-black/35 p-4 space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-2)] mb-2">
                 Your Top 5 Songs ({selectedYear})
               </p>
               {analytics.topTracks.slice(0, 5).map((entry, idx) => (
                 <div
                   key={entry.track.id}
-                  className="flex items-center justify-between gap-2 text-xs py-1 border-b border-white/5 last:border-b-0"
+                  className="flex items-center justify-between gap-2 text-xs py-1 border-b border-[var(--border)] last:border-b-0"
                 >
                   <button
                     type="button"
                     onClick={() => void playTrack(entry.track)}
-                    className="flex items-center gap-2.5 min-w-0 flex-1 text-left hover:text-[#1ed760] cursor-pointer"
+                    className="flex items-center gap-2.5 min-w-0 flex-1 text-left hover:text-[var(--accent)] cursor-pointer"
                   >
-                    <span className="font-mono text-zinc-500 w-4 shrink-0">{idx + 1}</span>
-                    <span className="truncate font-medium text-white">{entry.track.title}</span>
-                    <span className="truncate text-zinc-500 hidden sm:inline">
+                    <span className="font-mono text-[var(--text-3)] w-4 shrink-0">{idx + 1}</span>
+                    <span className="truncate font-medium text-[var(--text)]">{entry.track.title}</span>
+                    <span className="truncate text-[var(--text-3)] hidden sm:inline">
                       · {entry.track.artist}
                     </span>
                   </button>
-                  <span className="font-mono text-[11px] text-zinc-400 shrink-0">
+                  <span className="font-mono text-[11px] text-[var(--text-2)] shrink-0">
                     {entry.plays}x
                   </span>
                 </div>
@@ -485,23 +485,23 @@ export function Stats() {
       {/* Top Tracks, Top Artists, Listening Clock */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top Tracks */}
-        <section className="rounded-2xl border border-white/10 bg-[#141414] p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-white">Top Tracks</h2>
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-[var(--text)]">Top Tracks</h2>
           {analytics.topTracks.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-4">No track history yet for {selectedYear}.</p>
+            <p className="text-xs text-[var(--text-3)] py-4">No track history yet for {selectedYear}.</p>
           ) : (
             <div className="space-y-1.5">
               {analytics.topTracks.slice(0, 8).map((entry, idx) => (
                 <div
                   key={entry.track.id}
-                  className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-white/5 transition-colors"
+                  className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-[var(--surface)] transition-colors"
                 >
-                  <span className="text-xs font-mono text-zinc-500 w-4">{idx + 1}</span>
-                  <div className="h-9 w-9 rounded-md overflow-hidden bg-zinc-900 shrink-0">
+                  <span className="text-xs font-mono text-[var(--text-3)] w-4">{idx + 1}</span>
+                  <div className="h-9 w-9 rounded-md overflow-hidden bg-[var(--surface)] shrink-0">
                     <TrackArtwork
                       src={entry.track.artwork}
                       alt={entry.track.title}
-                      iconClassName="h-4 w-4 text-zinc-600"
+                      iconClassName="h-4 w-4 text-[var(--text-3)]"
                     />
                   </div>
                   <button
@@ -509,19 +509,19 @@ export function Stats() {
                     onClick={() => void playTrack(entry.track)}
                     className="min-w-0 flex-1 text-left cursor-pointer"
                   >
-                    <p className="text-xs font-medium text-white truncate">{entry.track.title}</p>
-                    <p className="text-[11px] text-zinc-400 truncate">{entry.track.artist}</p>
+                    <p className="text-xs font-medium text-[var(--text)] truncate">{entry.track.title}</p>
+                    <p className="text-[11px] text-[var(--text-2)] truncate">{entry.track.artist}</p>
                   </button>
                   <button
                     type="button"
                     onClick={() => void playRadio(entry.track)}
                     title="Start Radio from track"
                     aria-label={`Start Radio from ${entry.track.title}`}
-                    className="p-1.5 rounded-lg text-zinc-500 hover:text-[#1ed760] hover:bg-white/10 cursor-pointer"
+                    className="p-1.5 rounded-lg text-[var(--text-3)] hover:text-[var(--accent)] hover:bg-[var(--surface)] cursor-pointer"
                   >
                     <Radio className="h-3.5 w-3.5" />
                   </button>
-                  <span className="text-[11px] font-mono text-zinc-400 tabular-nums w-12 text-right">
+                  <span className="text-[11px] font-mono text-[var(--text-2)] tabular-nums w-12 text-right">
                     {entry.plays} plays
                   </span>
                 </div>
@@ -532,13 +532,13 @@ export function Stats() {
 
         {/* 24-Hour Listening Clock + Top Artists */}
         <div className="space-y-6">
-          <section className="rounded-2xl border border-white/10 bg-[#141414] p-5 space-y-3">
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                <Clock className="h-4 w-4 text-[#1ed760]" />
+              <h2 className="text-sm font-semibold text-[var(--text)] flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[var(--accent)]" />
                 <span>24-Hour Listening Clock</span>
               </h2>
-              <span className="text-[11px] font-mono text-zinc-400">
+              <span className="text-[11px] font-mono text-[var(--text-2)]">
                 Peak {String(analytics.peakHour).padStart(2, '0')}:00
               </span>
             </div>
@@ -554,14 +554,14 @@ export function Stats() {
                     <div
                       style={{ height: `${heightPct}%` }}
                       className={`w-full rounded-t transition-all ${
-                        count > 0 ? 'bg-[#1ed760]/80 hover:bg-[#1ed760]' : 'bg-white/10'
+                        count > 0 ? 'bg-[var(--accent)]/80 hover:bg-[var(--accent)]' : 'bg-[var(--surface)]'
                       }`}
                     />
                   </div>
                 );
               })}
             </div>
-            <div className="flex justify-between text-[10px] font-mono text-zinc-500">
+            <div className="flex justify-between text-[10px] font-mono text-[var(--text-3)]">
               <span>00:00</span>
               <span>06:00</span>
               <span>12:00</span>
@@ -570,19 +570,19 @@ export function Stats() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-white/10 bg-[#141414] p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-white">Top Artists</h2>
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--text)]">Top Artists</h2>
             {analytics.topArtists.length === 0 ? (
-              <p className="text-xs text-zinc-500">Listen to tracks to populate top artists.</p>
+              <p className="text-xs text-[var(--text-3)]">Listen to tracks to populate top artists.</p>
             ) : (
               <div className="space-y-2">
                 {analytics.topArtists.slice(0, 5).map((art, idx) => (
                   <div key={art.artist} className="flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono text-zinc-500 w-4">{idx + 1}</span>
-                      <span className="truncate font-medium text-white">{art.artist}</span>
+                      <span className="font-mono text-[var(--text-3)] w-4">{idx + 1}</span>
+                      <span className="truncate font-medium text-[var(--text)]">{art.artist}</span>
                     </div>
-                    <span className="font-mono text-[11px] text-zinc-400 shrink-0">
+                    <span className="font-mono text-[11px] text-[var(--text-2)] shrink-0">
                       {art.plays} plays · {formatListeningDuration(art.listenedSec)}
                     </span>
                   </div>
@@ -595,11 +595,11 @@ export function Stats() {
 
       {/* Live Scrobble Log + Optional Last.fm Scrobbler Config */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="rounded-2xl border border-white/10 bg-[#141414] p-5 space-y-3">
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#1ed760]" />
-              <h2 className="text-sm font-semibold text-white">Scrobble Milestone Log (50% / 4m)</h2>
+              <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+              <h2 className="text-sm font-semibold text-[var(--text)]">Scrobble Milestone Log (50% / 4m)</h2>
             </div>
             {scrobbleLog.length > 0 && (
               <button
@@ -608,7 +608,7 @@ export function Stats() {
                   clearScrobbleLog();
                   setScrobbleLog([]);
                 }}
-                className="text-[11px] text-zinc-500 hover:text-rose-300 cursor-pointer"
+                className="text-[11px] text-[var(--text-3)] hover:text-rose-300 cursor-pointer"
               >
                 Clear log
               </button>
@@ -616,18 +616,18 @@ export function Stats() {
           </div>
 
           {currentTrack && (
-            <div className="rounded-lg bg-white/5 px-3 py-2 text-[11px] text-zinc-300 flex items-center justify-between gap-2">
+            <div className="rounded-lg bg-[var(--surface)] px-3 py-2 text-[11px] text-[var(--text-2)] flex items-center justify-between gap-2">
               <span className="truncate">
                 Active: <strong>{currentTrack.title}</strong>
               </span>
-              <span className="font-mono text-[#1ed760] shrink-0">
+              <span className="font-mono text-[var(--accent)] shrink-0">
                 {formatDuration(sessionListenedSec)} / {formatDuration(sessionThresholdSec)}
               </span>
             </div>
           )}
 
           {scrobbleLog.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-3">
+            <p className="text-xs text-[var(--text-3)] py-3">
               Scrobbles automatically fire when a track plays past 50% of its duration or 4 minutes.
             </p>
           ) : (
@@ -635,11 +635,11 @@ export function Stats() {
               {scrobbleLog.slice(0, 15).map((entry) => (
                 <div
                   key={entry.id}
-                  className="rounded-lg bg-white/[0.03] border border-white/5 px-3 py-2 text-xs flex items-center justify-between gap-2"
+                  className="rounded-lg bg-white/[0.03] border border-[var(--border)] px-3 py-2 text-xs flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <p className="text-white font-medium truncate">{entry.title}</p>
-                    <p className="text-[11px] text-zinc-400 truncate">
+                    <p className="text-[var(--text)] font-medium truncate">{entry.title}</p>
+                    <p className="text-[11px] text-[var(--text-2)] truncate">
                       {entry.artist} · {formatDuration(entry.listenedSec)} /{' '}
                       {formatDuration(entry.thresholdSec)} threshold
                     </p>
@@ -647,10 +647,10 @@ export function Stats() {
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-mono shrink-0 ${
                       entry.remoteStatus === 'sent'
-                        ? 'bg-[#1ed760]/15 text-[#1ed760]'
+                        ? 'bg-[var(--accent)]/15 text-[var(--accent)]'
                         : entry.remoteStatus === 'failed'
                           ? 'bg-rose-500/15 text-rose-300'
-                          : 'bg-white/10 text-zinc-300'
+                          : 'bg-[var(--surface)] text-[var(--text-2)]'
                     }`}
                   >
                     {entry.remoteStatus}
@@ -662,11 +662,11 @@ export function Stats() {
         </section>
 
         {/* Optional Last.fm Integration */}
-        <section className="rounded-2xl border border-white/10 bg-[#141414] p-5 space-y-3">
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Disc3 className="h-4 w-4 text-[#1ed760]" />
-              <h2 className="text-sm font-semibold text-white">Last.fm Scrobbling (Optional)</h2>
+              <Disc3 className="h-4 w-4 text-[var(--accent)]" />
+              <h2 className="text-sm font-semibold text-[var(--text)]">Last.fm Scrobbling (Optional)</h2>
             </div>
             <button
               type="button"
@@ -679,7 +679,7 @@ export function Stats() {
                 saveLastFmConfig(next);
               }}
               className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
-                lfmConfig.enabled ? 'bg-[#1ed760]' : 'bg-zinc-700'
+                lfmConfig.enabled ? 'bg-[var(--accent)]' : 'bg-zinc-700'
               }`}
             >
               <span
@@ -699,7 +699,7 @@ export function Stats() {
                 value={lfmConfig.apiKey}
                 onChange={(e) => setLfmConfig({ ...lfmConfig, apiKey: e.target.value })}
                 placeholder="Last.fm API Key"
-                className="rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1ed760]"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)]"
               />
               <input
                 id="lfm-api-secret"
@@ -708,7 +708,7 @@ export function Stats() {
                 value={lfmConfig.apiSecret}
                 onChange={(e) => setLfmConfig({ ...lfmConfig, apiSecret: e.target.value })}
                 placeholder="Last.fm API Secret"
-                className="rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1ed760]"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
 
@@ -720,7 +720,7 @@ export function Stats() {
                 value={lfmConfig.sessionKey}
                 onChange={(e) => setLfmConfig({ ...lfmConfig, sessionKey: e.target.value })}
                 placeholder="Session Key (sk) — auto-filled via Auth"
-                className="rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1ed760]"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)]"
               />
               <input
                 id="lfm-username"
@@ -729,7 +729,7 @@ export function Stats() {
                 value={lfmConfig.username}
                 onChange={(e) => setLfmConfig({ ...lfmConfig, username: e.target.value })}
                 placeholder="Last.fm Username"
-                className="rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#1ed760]"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
 
@@ -737,14 +737,14 @@ export function Stats() {
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 font-medium text-white cursor-pointer"
+                  className="rounded-lg bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3 py-1.5 font-medium text-[var(--text)] cursor-pointer"
                 >
                   Save Credentials
                 </button>
                 {lfmConfig.apiKey && (
                   <a
                     href={getLastFmAuthUrl(lfmConfig.apiKey, window.location.href)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#1ed760]/15 border border-[#1ed760]/30 hover:bg-[#1ed760]/25 px-3 py-1.5 font-medium text-[#1ed760]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)]/15 border border-[var(--accent)]/30 hover:bg-[var(--accent)]/25 px-3 py-1.5 font-medium text-[var(--accent)]"
                   >
                     <span>Authorize Last.fm</span>
                     <ExternalLink className="h-3 w-3" />
@@ -756,14 +756,14 @@ export function Stats() {
                 <button
                   type="button"
                   onClick={() => void clearPlayHistory()}
-                  className="inline-flex items-center gap-1 text-[11px] text-zinc-500 hover:text-rose-300 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] text-[var(--text-3)] hover:text-rose-300 cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" />
                   <span>Reset Stats History</span>
                 </button>
               )}
             </div>
-            {lfmStatus && <p className="text-[11px] text-[#1ed760]">{lfmStatus}</p>}
+            {lfmStatus && <p className="text-[11px] text-[var(--accent)]">{lfmStatus}</p>}
           </form>
         </section>
       </div>

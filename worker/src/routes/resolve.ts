@@ -159,8 +159,17 @@ resolveRoute.post('/', async (c) => {
       hasOAuth,
       excludeClients,
     });
+    let heavyPlayerClientsTried = 0;
 
     for (const spec of rotation) {
+      // Prevent Cloudflare Workers error 1102 (CPU limit exceeded) by running at most
+      // one player-JS AST-eval client per resolve request.
+      if (spec.retrievePlayer && heavyPlayerClientsTried >= 1) {
+        continue;
+      }
+      if (spec.retrievePlayer) {
+        heavyPlayerClientsTried += 1;
+      }
       try {
         const yt = await createInnertubeClient({
           spec,

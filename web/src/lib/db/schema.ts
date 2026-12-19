@@ -10,6 +10,9 @@ export interface PlaylistRecord {
   name: string;
   description?: string;
   tracks: TrackDTO[];
+  source?: 'local' | 'youtube';
+  sourceUrl?: string;
+  sourcePlaylistId?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -71,6 +74,42 @@ export interface OfflineBlobRecord {
   createdAt: number;
 }
 
+export interface SettingRecord {
+  key: string;
+  value: unknown;
+  updatedAt: number;
+}
+
+export interface ThemePresetRecord {
+  id: string;
+  name: string;
+  data: Record<string, unknown>;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ProfileRecord {
+  id: string; // 'local'
+  displayName: string;
+  statusLine: string;
+  avatarMediaId?: string;
+  avatarPreset?: string;
+  bannerMediaId?: string;
+  updatedAt: number;
+}
+
+export type MediaKind = 'avatar' | 'banner' | 'background' | 'playlist-cover' | 'companion-sprite';
+
+export interface MediaRecord {
+  id: string;
+  kind: MediaKind;
+  blob: Blob;
+  mime: string;
+  width: number;
+  height: number;
+  createdAt: number;
+}
+
 export class RishifyDatabase extends Dexie {
   public tracks!: Table<StoredTrack, string>;
   public playlists!: Table<PlaylistRecord, number>;
@@ -80,6 +119,10 @@ export class RishifyDatabase extends Dexie {
   public offlineMeta!: Table<OfflineMetaRecord, string>;
   public offlineChunks!: Table<OfflineChunkRecord, string>;
   public offlineBlobs!: Table<OfflineBlobRecord, string>;
+  public settings!: Table<SettingRecord, string>;
+  public themePresets!: Table<ThemePresetRecord, string>;
+  public profile!: Table<ProfileRecord, string>;
+  public media!: Table<MediaRecord, string>;
 
   constructor() {
     super('rishify-db');
@@ -107,6 +150,20 @@ export class RishifyDatabase extends Dexie {
       offlineMeta: '&trackId, status, lastAccessedAt, updatedAt',
       offlineChunks: '&id, trackId, offset',
       offlineBlobs: '&trackId, size, createdAt',
+    });
+    this.version(4).stores({
+      tracks: '&id, title, artist, unavailable, updatedAt',
+      playlists: '++id, name, createdAt, updatedAt',
+      favorites: '&trackId, addedAt',
+      recents: '&trackId, playedAt',
+      playHistory: '++id, trackId, artist, playedAt, year, scrobbled',
+      offlineMeta: '&trackId, status, lastAccessedAt, updatedAt',
+      offlineChunks: '&id, trackId, offset',
+      offlineBlobs: '&trackId, size, createdAt',
+      settings: '&key, updatedAt',
+      themePresets: '&id, name, updatedAt',
+      profile: '&id, updatedAt',
+      media: '&id, kind, createdAt',
     });
   }
 }

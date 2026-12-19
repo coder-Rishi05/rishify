@@ -156,17 +156,17 @@ export function NowPlaying() {
   return (
     <aside
       aria-label="Now Playing and Synced Lyrics"
-      className={`fixed top-0 right-0 z-50 w-full sm:w-[440px] bg-[#0e0e10]/98 backdrop-blur-xl border-l border-white/10 shadow-2xl flex flex-col ${
+      className={`fixed top-0 right-0 z-50 w-full sm:w-[440px] bg-[#0e0e10]/98 backdrop-blur-xl border-l border-[var(--border)] shadow-2xl flex flex-col ${
         hasQueue
           ? 'bottom-[calc(7.5rem+env(safe-area-inset-bottom))] lg:bottom-[88px]'
           : 'bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0'
       }`}
     >
       {/* Header */}
-      <div className="h-14 px-4 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <div className="h-14 px-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
-          <Mic2 className="h-4 w-4 text-[#1ed760]" />
-          <h2 className="text-sm font-semibold text-white">Now Playing &amp; Lyrics</h2>
+          <Mic2 className="h-4 w-4 text-[var(--accent)]" />
+          <h2 className="text-sm font-semibold text-[var(--text)]">Now Playing &amp; Lyrics</h2>
         </div>
         <div className="flex items-center gap-1.5">
           {currentTrack && (
@@ -176,7 +176,7 @@ export function NowPlaying() {
               aria-label="Refine lyrics search"
               title="Search lyrics manually"
               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                customSearchOpen ? 'text-[#1ed760] bg-[#1ed760]/10' : 'text-zinc-400 hover:text-white hover:bg-white/10'
+                customSearchOpen ? 'text-[var(--accent)] bg-[var(--accent)]/10' : 'text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)]'
               }`}
             >
               <Search className="h-3.5 w-3.5" />
@@ -186,7 +186,7 @@ export function NowPlaying() {
             type="button"
             onClick={() => setNowPlayingOpen(false)}
             aria-label="Close now playing"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -194,33 +194,33 @@ export function NowPlaying() {
       </div>
 
       {!currentTrack ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2 text-zinc-500">
-          <Disc3 className="h-10 w-10 text-zinc-700" />
-          <p className="text-sm text-zinc-300 font-medium">Nothing playing right now</p>
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2 text-[var(--text-3)]">
+          <Disc3 className="h-10 w-10 text-[var(--text-3)]" />
+          <p className="text-sm text-[var(--text-2)] font-medium">Nothing playing right now</p>
           <p className="text-xs">Start any song or mix to view synced lyrics and seed radio.</p>
         </div>
       ) : (
         <>
           {/* Track Showcase Card */}
-          <div className="p-4 border-b border-white/10 space-y-3 shrink-0 bg-gradient-to-b from-white/[0.03] to-transparent">
+          <div className="p-4 border-b border-[var(--border)] space-y-3 shrink-0 bg-gradient-to-b from-white/[0.03] to-transparent">
             <div className="flex items-center gap-3.5">
-              <div className="h-16 w-16 rounded-xl overflow-hidden bg-zinc-900 border border-white/10 shrink-0 shadow-lg">
+              <div className="h-16 w-16 rounded-xl overflow-hidden bg-[var(--surface)] border border-[var(--border)] shrink-0 shadow-lg">
                 <TrackArtwork
                   src={currentTrack.artwork}
                   alt={currentTrack.title}
                   unavailable={currentTrack.unavailable}
-                  iconClassName="h-7 w-7 text-zinc-600"
+                  iconClassName="h-7 w-7 text-[var(--text-3)]"
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-white truncate">{currentTrack.title}</p>
-                <p className="text-xs text-zinc-400 truncate">{currentTrack.artist}</p>
+                <p className="text-sm font-bold text-[var(--text)] truncate">{currentTrack.title}</p>
+                <p className="text-xs text-[var(--text-2)] truncate">{currentTrack.artist}</p>
                 {currentTrack.album && (
-                  <p className="text-[11px] text-zinc-500 truncate">{currentTrack.album}</p>
+                  <p className="text-[11px] text-[var(--text-3)] truncate">{currentTrack.album}</p>
                 )}
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
                   {activeClient && (
-                    <span className="rounded bg-white/5 px-1.5 py-0.5 text-zinc-400">
+                    <span className="rounded bg-[var(--surface)] px-1.5 py-0.5 text-[var(--text-2)]">
                       {activeClient}
                       {activeItag ? ` · ${activeItag}` : ''}
                     </span>
@@ -228,8 +228,8 @@ export function NowPlaying() {
                   <span
                     className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${
                       sessionScrobbled
-                        ? 'bg-[#1ed760]/15 text-[#1ed760]'
-                        : 'bg-white/5 text-zinc-400'
+                        ? 'bg-[var(--accent)]/15 text-[var(--accent)]'
+                        : 'bg-[var(--surface)] text-[var(--text-2)]'
                     }`}
                   >
                     {sessionScrobbled ? (
@@ -250,7 +250,7 @@ export function NowPlaying() {
                 onClick={() => void playRadio(currentTrack)}
                 disabled={radioSeeding}
                 title="Seed Radio queue from this track"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1ed760]/15 border border-[#1ed760]/30 hover:bg-[#1ed760]/25 px-3 py-1.5 text-[11px] font-semibold text-[#1ed760] shrink-0 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/15 border border-[var(--accent)]/30 hover:bg-[var(--accent)]/25 px-3 py-1.5 text-[11px] font-semibold text-[var(--accent)] shrink-0 cursor-pointer disabled:opacity-50"
               >
                 <Radio className={`h-3.5 w-3.5 ${radioSeeding ? 'animate-pulse' : ''}`} />
                 <span>Radio</span>
@@ -266,7 +266,7 @@ export function NowPlaying() {
                   value={queryTitle}
                   onChange={(e) => setQueryTitle(e.target.value)}
                   placeholder="Track title..."
-                  className="rounded-lg border border-white/10 bg-zinc-900 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#1ed760]"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
                 />
                 <input
                   id="lyrics-query-artist"
@@ -275,11 +275,11 @@ export function NowPlaying() {
                   value={queryArtist}
                   onChange={(e) => setQueryArtist(e.target.value)}
                   placeholder="Artist..."
-                  className="rounded-lg border border-white/10 bg-zinc-900 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#1ed760]"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
                 />
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#1ed760] hover:bg-[#3be477] text-black text-xs font-semibold px-3 py-1.5 cursor-pointer"
+                  className="rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold px-3 py-1.5 cursor-pointer"
                 >
                   Find
                 </button>
@@ -296,7 +296,7 @@ export function NowPlaying() {
                   setUserScrolled(false);
                   lastAutoScrolledIdxRef.current = -1;
                 }}
-                className="absolute bottom-4 right-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#1ed760] text-black font-semibold text-xs px-3 py-1.5 shadow-lg cursor-pointer"
+                className="absolute bottom-4 right-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs px-3 py-1.5 shadow-lg cursor-pointer"
               >
                 <RefreshCw className="h-3 w-3" />
                 <span>Sync to track</span>
@@ -310,20 +310,20 @@ export function NowPlaying() {
               className="h-full overflow-y-auto px-5 py-6"
             >
               {loading ? (
-                <div className="h-full flex flex-col items-center justify-center gap-2.5 text-zinc-400">
-                  <Loader2 className="h-6 w-6 animate-spin text-[#1ed760]" />
+                <div className="h-full flex flex-col items-center justify-center gap-2.5 text-[var(--text-2)]">
+                  <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
                   <p className="text-xs">Searching LRCLIB synced lyrics...</p>
                 </div>
               ) : errorMsg ? (
-                <div className="h-full flex flex-col items-center justify-center text-center p-4 space-y-2 text-zinc-400">
-                  <Music className="h-8 w-8 text-zinc-700" />
+                <div className="h-full flex flex-col items-center justify-center text-center p-4 space-y-2 text-[var(--text-2)]">
+                  <Music className="h-8 w-8 text-[var(--text-3)]" />
                   <p className="text-xs text-rose-300">{errorMsg}</p>
                 </div>
               ) : lyrics?.instrumental ? (
-                <div className="h-full flex flex-col items-center justify-center text-center space-y-2 text-zinc-400">
-                  <Sparkles className="h-8 w-8 text-[#1ed760]" />
-                  <p className="text-sm font-semibold text-white">Instrumental Track</p>
-                  <p className="text-xs text-zinc-500">Enjoy the music — no vocal lyrics reported.</p>
+                <div className="h-full flex flex-col items-center justify-center text-center space-y-2 text-[var(--text-2)]">
+                  <Sparkles className="h-8 w-8 text-[var(--accent)]" />
+                  <p className="text-sm font-semibold text-[var(--text)]">Instrumental Track</p>
+                  <p className="text-xs text-[var(--text-3)]">Enjoy the music — no vocal lyrics reported.</p>
                 </div>
               ) : syncedLines.length > 0 ? (
                 <div className="space-y-3 pb-16" role="list" aria-label="Synced lyrics lines">
@@ -346,37 +346,37 @@ export function NowPlaying() {
                         }}
                         className={`w-full text-left rounded-xl px-3 py-1.5 transition-all cursor-pointer flex items-baseline gap-3 ${
                           isActive
-                            ? 'bg-[#1ed760]/12 text-[#1ed760] text-base font-bold scale-[1.01]'
+                            ? 'bg-[var(--accent)]/12 text-[var(--accent)] text-base font-bold scale-[1.01]'
                             : isPast
-                              ? 'text-zinc-500 hover:text-zinc-300 text-sm font-medium'
-                              : 'text-zinc-300 hover:text-white text-sm font-medium'
+                              ? 'text-[var(--text-3)] hover:text-[var(--text-2)] text-sm font-medium'
+                              : 'text-[var(--text-2)] hover:text-[var(--text)] text-sm font-medium'
                         }`}
                       >
-                        <span className="text-[10px] font-mono tabular-nums text-zinc-600 shrink-0 w-9">
+                        <span className="text-[10px] font-mono tabular-nums text-[var(--text-3)] shrink-0 w-9">
                           {formatDuration(line.time)}
                         </span>
                         <span className="leading-snug">{line.text || '♪'}</span>
                       </button>
                     );
                   })}
-                  <p className="pt-4 text-[10px] text-zinc-600 text-center">
+                  <p className="pt-4 text-[10px] text-[var(--text-3)] text-center">
                     Synced lyrics via LRCLIB · Click any line to jump
                     {status === 'paused' ? ' · Paused' : ''}
                   </p>
                 </div>
               ) : lyrics?.plainLyrics ? (
                 <div className="space-y-4 pb-12">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-[10px] text-zinc-400">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[10px] text-[var(--text-2)]">
                     <span>Plain Lyrics (timestamps unavailable on LRCLIB)</span>
                   </div>
-                  <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-zinc-300">
+                  <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[var(--text-2)]">
                     {lyrics.plainLyrics}
                   </pre>
                 </div>
               ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center p-4 space-y-2 text-zinc-500">
-                  <Mic2 className="h-8 w-8 text-zinc-700" />
-                  <p className="text-sm text-zinc-300 font-medium">No lyrics found</p>
+                <div className="h-full flex flex-col items-center justify-center text-center p-4 space-y-2 text-[var(--text-3)]">
+                  <Mic2 className="h-8 w-8 text-[var(--text-3)]" />
+                  <p className="text-sm text-[var(--text-2)] font-medium">No lyrics found</p>
                   <p className="text-xs max-w-xs">
                     Try the search icon above to strip album suffixes or adjust the title/artist query.
                   </p>

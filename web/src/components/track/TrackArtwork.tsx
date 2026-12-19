@@ -18,7 +18,7 @@ export function TrackArtwork({
   alt,
   unavailable = false,
   className = 'w-full h-full object-cover',
-  iconClassName = 'h-5 w-5 text-zinc-700',
+  iconClassName = 'h-5 w-5 text-[var(--text-3)]',
   lazy = false,
 }: TrackArtworkProps) {
   const isOnline = useUiStore((s) => s.isOnline);

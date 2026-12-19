@@ -85,14 +85,14 @@ export function SeekBar({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onKeyDown={handleKeyDown}
-        className="w-full h-1.5 bg-white/10 cursor-pointer touch-none relative group focus:outline-none focus-visible:ring-1 focus-visible:ring-[#1ed760]"
+        className="w-full h-1.5 bg-[var(--surface)] cursor-pointer touch-none relative group focus:outline-none focus-visible:ring-1 focus-visible:ring-[#1ed760]"
       >
         <div
-          className="absolute inset-y-0 left-0 bg-white/20 transition-[width] duration-75"
+          className="absolute inset-y-0 left-0 bg-[var(--surface-hover)] transition-[width] duration-75"
           style={{ width: `${bufPct}%` }}
         />
         <div
-          className="absolute inset-y-0 left-0 bg-[#1ed760]"
+          className="absolute inset-y-0 left-0 bg-[var(--accent)]"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -101,7 +101,7 @@ export function SeekBar({
 
   return (
     <div className="flex items-center gap-2.5 w-full">
-      <span className="text-[11px] tabular-nums text-zinc-400 w-10 text-right select-none">
+      <span className="text-[11px] tabular-nums text-[var(--text-2)] w-10 text-right select-none">
         {formatDuration(activeTime)}
       </span>
 
@@ -120,13 +120,13 @@ export function SeekBar({
         onKeyDown={handleKeyDown}
         className="flex-1 h-4 flex items-center cursor-pointer touch-none group focus:outline-none"
       >
-        <div className="relative w-full h-1 group-hover:h-1.5 transition-[height] rounded-full bg-white/15 overflow-visible">
+        <div className="relative w-full h-1 group-hover:h-1.5 transition-[height] rounded-full bg-[var(--surface-hover)] overflow-visible">
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-white/20"
+            className="absolute inset-y-0 left-0 rounded-full bg-[var(--surface-hover)]"
             style={{ width: `${bufPct}%` }}
           />
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-white group-hover:bg-[#1ed760] transition-colors"
+            className="absolute inset-y-0 left-0 rounded-full bg-white group-hover:bg-[var(--accent)] transition-colors"
             style={{ width: `${pct}%` }}
           />
           <div
@@ -136,7 +136,7 @@ export function SeekBar({
         </div>
       </div>
 
-      <span className="text-[11px] tabular-nums text-zinc-400 w-10 select-none">
+      <span className="text-[11px] tabular-nums text-[var(--text-2)] w-10 select-none">
         {formatDuration(safeDuration)}
       </span>
     </div>

@@ -3,6 +3,7 @@ import { runCanaryProbe } from './lib/canary';
 import { AppError, errorResponse } from './lib/errors';
 import { canaryTriggerRoute, healthRoute } from './routes/health';
 import { lyricsRoute } from './routes/lyrics';
+import { playlistRoute } from './routes/playlist';
 import { radioRoute } from './routes/radio';
 import { resolveRoute } from './routes/resolve';
 import { searchRoute } from './routes/search';
@@ -69,6 +70,7 @@ app.route('/api/resolve', resolveRoute);
 app.route('/api/stream', streamRoute);
 app.route('/api/radio', radioRoute);
 app.route('/api/lyrics', lyricsRoute);
+app.route('/api/playlist', playlistRoute);
 app.route('/api/sponsorblock', sponsorBlockRoute);
 
 app.get('/api/auth/verify', (c) => {
