@@ -73,7 +73,7 @@ export function Settings() {
     name: themeStore.activeCustomPreset?.name || 'My Custom Theme',
     baseTheme:
       themeStore.activeCustomPreset?.baseTheme ||
-      (themeStore.theme === 'custom' ? 'signature' : themeStore.theme),
+      (themeStore.theme === 'custom' ? 'amoled' : themeStore.theme),
     accent:
       themeStore.activeCustomPreset?.accent ||
       getThemeMeta(themeStore.theme).accent,

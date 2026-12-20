@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
 export type BuiltInThemeId =
-  | 'signature'
-  | 'daylight'
   | 'amoled'
   | 'cozy'
   | 'sakura'
@@ -43,46 +41,6 @@ export interface ThemeMeta {
 }
 
 export const BUILT_IN_THEMES: readonly ThemeMeta[] = [
-  {
-    id: 'signature',
-    name: 'Notion Light',
-    mood: 'Clean paper white, charcoal ink',
-    isLight: true,
-    bgBase: '#ffffff',
-    surface: '#f7f7f5',
-    text: '#37352f',
-    accent: '#2383e2',
-    accent2: '#37352f',
-    defaultFont: 'modern',
-    defaultIcons: 'line',
-    defaultSurface: 'solid',
-    defaultCover: 'rounded',
-    defaultVisualizer: 'bars',
-    defaultRadius: 8,
-    defaultBorderWidth: 1,
-    defaultGrain: 0,
-    metaThemeColor: '#ffffff',
-  },
-  {
-    id: 'daylight',
-    name: 'Daylight',
-    mood: 'Cool paper light',
-    isLight: true,
-    bgBase: '#f3f4f8',
-    surface: '#e9ebf3',
-    text: '#15162b',
-    accent: '#d6246e',
-    accent2: '#3b5bdb',
-    defaultFont: 'modern',
-    defaultIcons: 'line',
-    defaultSurface: 'solid',
-    defaultCover: 'rounded',
-    defaultVisualizer: 'wave',
-    defaultRadius: 12,
-    defaultBorderWidth: 1,
-    defaultGrain: 0,
-    metaThemeColor: '#f3f4f8',
-  },
   {
     id: 'amoled',
     name: 'AMOLED',
@@ -233,15 +191,13 @@ export function getThemeMeta(id: string | undefined): ThemeMeta {
   if (id && id in THEME_MAP) {
     return THEME_MAP[id as BuiltInThemeId];
   }
-  return THEME_MAP.signature;
+  return THEME_MAP.amoled;
 }
 
 export const CustomThemePresetSchema = z.object({
   id: z.string().min(1).max(64).optional(),
   name: z.string().min(1).max(48),
   baseTheme: z.enum([
-    'signature',
-    'daylight',
     'amoled',
     'cozy',
     'sakura',
