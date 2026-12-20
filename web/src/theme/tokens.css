@@ -33,9 +33,9 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
   /* Dynamic runtime tokens (updated by palette extractor / visualizer) */
-  --art-1: #ff7eb0;
-  --art-2: #ffd166;
-  --art-3: #6c5ce7;
+  --art-1: #2383e2;
+  --art-2: #37352f;
+  --art-3: #e9e9e7;
   --energy: 0;
 
   /* Default font scale */
@@ -63,35 +63,37 @@
 }
 
 /* ==========================================================================
-   Theme: Signature (Default — Indigo-ink night, pink accent)
+   Theme: Signature — Notion Light (Default: warm paper white, charcoal ink, Notion blue)
    ========================================================================== */
 :root,
 :root[data-theme="signature"] {
-  color-scheme: dark;
-  --bg-base: #0f0d1c;
-  --bg-elev: #161329;
-  --surface: #1f1b35;
-  --surface-hover: #292446;
-  --surface-container-high: #262140;
-  --border: #2e2850;
-  --text: #f4f1ff;
-  --text-2: #c5bddf;
-  --text-3: #998fbc;
-  --accent: #ff7eb0;
-  --accent-hover: #ff99c2;
-  --on-accent: #1a0b14;
-  --accent-2: #ffd166;
-  --danger: #ff5c77;
-  --success: #4be3a4;
-  --scrim: rgba(9, 7, 18, 0.72);
-  --glow: 0 0 28px rgba(255, 126, 176, 0.3);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  color-scheme: light;
+  --bg-base: #ffffff;
+  --bg-elev: #ffffff;
+  --surface: #f7f7f5;
+  --surface-hover: #efefed;
+  --surface-container-high: #ffffff;
+  --border: #e9e9e7;
+  --text: #37352f;
+  --text-2: #6b6a64;
+  --text-3: #8a8985;
+  --accent: #2383e2;
+  --accent-hover: #1a6fc4;
+  --on-accent: #ffffff;
+  --accent-2: #37352f;
+  --danger: #eb5757;
+  --success: #0f7b6c;
+  --scrim: rgba(55, 53, 47, 0.36);
+  --shadow-1: 0 1px 2px rgba(15, 15, 15, 0.05), 0 0 0 1px rgba(15, 15, 15, 0.02);
+  --shadow-2: 0 8px 24px rgba(15, 15, 15, 0.12), 0 0 0 1px rgba(15, 15, 15, 0.04);
+  --glow: none;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --border-width: 1px;
-  --grain-opacity: 0.03;
-  --blur: 18px;
+  --grain-opacity: 0;
+  --blur: 10px;
 }
 
 /* ==========================================================================
@@ -266,8 +268,8 @@
   color-scheme: light;
   --bg-base: #0f380f;
   --bg-elev: #0f380f;
-  --surface: #306230;
-  --surface-hover: #306230;
+  --surface: #1e461e;
+  --surface-hover: #295729;
   --surface-container-high: #0f380f;
   --border: #8bac0f;
   --text: #9bbc0f;
@@ -599,7 +601,7 @@
 }
 
 :root[data-theme="signature"] .rishify-aurora-mesh {
-  opacity: 0.14;
+  opacity: 0;
 }
 
 :root[data-theme="sakura"] .rishify-aurora-mesh {

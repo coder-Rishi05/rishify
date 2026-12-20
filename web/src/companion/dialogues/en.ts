@@ -117,7 +117,8 @@ export const EN_DIALOGUES: DialoguePack = {
     ],
   },
   themeChanged: {
-    Signature: 'Signature. Classic Rishify.',
+    'Notion Light': 'Clean Notion paper. Calm and focused.',
+    Signature: 'Clean Notion paper. Calm and focused.',
     Daylight: 'Lights on. Mind your eyes, {name}.',
     AMOLED: 'Pure black. Your battery says thanks.',
     Cozy: "Lamps on. Let's stay in a while.",

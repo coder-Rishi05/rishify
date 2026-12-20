@@ -68,7 +68,8 @@ export const HINGLISH_DIALOGUES: DialoguePack = {
     ],
   },
   themeChanged: {
-    Signature: 'Signature. Classic Rishify.',
+    'Notion Light': 'Clean Notion paper. Ekdum shaant aur minimal.',
+    Signature: 'Clean Notion paper. Ekdum shaant aur minimal.',
     Daylight: 'Lights on. Aankhon ka dhyan rakhna, {name}.',
     AMOLED: 'Pure black. Battery khush ho gayi.',
     Cozy: 'Lamps on. Thodi der yahin rukte hain.',

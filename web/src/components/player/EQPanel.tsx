@@ -111,8 +111,10 @@ function SpectrumCanvas({ eqGains, playing }: { eqGains: number[]; playing: bool
             const y = cssH - barH;
 
             const grad = ctx.createLinearGradient(0, y, 0, cssH);
-            grad.addColorStop(0, '#4ade80');
-            grad.addColorStop(0.55, '#1ed760');
+            const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2383e2';
+            const accent2 = getComputedStyle(document.documentElement).getPropertyValue('--accent-2').trim() || '#37352f';
+            grad.addColorStop(0, accent2);
+            grad.addColorStop(0.55, accent);
             grad.addColorStop(1, 'rgba(30,215,96,0.22)');
             ctx.fillStyle = grad;
             ctx.beginPath();
@@ -142,7 +144,9 @@ function SpectrumCanvas({ eqGains, playing }: { eqGains: number[]; playing: bool
           for (let idx = 0; idx < gains.length; idx++) {
             const x = (idx / (gains.length - 1)) * (cssW - 12) + 6;
             const y = cssH * 0.5 - (gains[idx] / 12) * (cssH * 0.38);
-            ctx.fillStyle = Math.abs(gains[idx]) > 0.1 ? '#1ed760' : '#a1a1aa';
+            const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2383e2';
+            const muted = getComputedStyle(document.documentElement).getPropertyValue('--text-3').trim() || '#8a8985';
+            ctx.fillStyle = Math.abs(gains[idx]) > 0.1 ? acc : muted;
             ctx.beginPath();
             ctx.arc(x, y, 2.75, 0, Math.PI * 2);
             ctx.fill();
@@ -159,7 +163,7 @@ function SpectrumCanvas({ eqGains, playing }: { eqGains: number[]; playing: bool
   }, []);
 
   return (
-    <div className="relative rounded-xl border border-[var(--border)] bg-[#08080a] p-2.5 overflow-hidden">
+    <div className="relative rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2.5 overflow-hidden">
       <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-3)] mb-1.5 px-0.5">
         <span className="inline-flex items-center gap-1.5 text-[var(--text-2)]">
           <Activity className="h-3 w-3 text-[var(--accent)]" />
@@ -254,7 +258,7 @@ export function EQPanel() {
   return (
     <aside
       aria-label="Audio Studio Controls"
-      className={`fixed top-0 right-0 z-50 w-full sm:w-[420px] bg-[#0e0e10]/98 backdrop-blur-xl border-l border-[var(--border)] shadow-2xl flex flex-col ${
+      className={`fixed top-0 right-0 z-50 w-full sm:w-[420px] bg-[var(--bg-elev)]/98 backdrop-blur-xl border-l border-[var(--border)] shadow-2xl flex flex-col ${
         hasQueue
           ? 'bottom-[calc(7.5rem+env(safe-area-inset-bottom))] lg:bottom-[88px]'
           : 'bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0'

@@ -44,7 +44,7 @@ const DEFAULT_THEME_STATE: ThemeStateData = {
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       ? 'reduced'
       : 'full',
-  surfaceStyle: 'glass',
+  surfaceStyle: 'solid',
   iconStyle: 'line',
   coverShape: 'rounded',
   visualizerStyle: 'bars',
